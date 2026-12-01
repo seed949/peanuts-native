@@ -58,6 +58,10 @@ jobs:
       # the obsolete 'tools' package that Google removed from the repository.
       - name: Install the NDK, platform and build tools the APK needs
         run: |
+          # GitHub runs steps with bash -e -o pipefail: 'yes' dies with
+          # SIGPIPE once sdkmanager closes stdin, and pipefail turns that
+          # into a step failure ("yes: standard output: Broken pipe").
+          set +o pipefail
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDK" --licenses > /dev/null
           "$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
