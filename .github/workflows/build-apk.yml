@@ -32,7 +32,7 @@
 # -PnxAppId=joy (with -PnxLabel) installs beside the official Peanuts
 # Native: same package id would refuse to install over it (different
 # signing key -> "package appears to be invalid"). App id becomes
-# dev.nxnative.android.joy with its own data; label "Peanuts Joy G67".
+# dev.nxnative.android.joy with its own data; label "Peanuts Joy".
 # Triggered on pushes to this branch and by hand (Actions > Build APK > Run workflow).
 name: Build APK (Joy G67, Z-A locked)
 
@@ -117,7 +117,7 @@ jobs:
       - name: Build the APK (11 Pokemon games, locked settings)
         working-directory: android/app
         run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Peanuts Joy G67" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.1.9-1-joy apk --console=plain
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Peanuts Joy" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.1.9-1-joy apk --console=plain
           ls -lh out/nxnative-android-peanuts.apk
 
       - name: Upload the APK
