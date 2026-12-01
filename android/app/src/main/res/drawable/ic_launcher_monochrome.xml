@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The peanut logo's silhouette for themed (monochrome) icons (ic_peanut_joy_mono: the logo's alpha as solid white). Only the alpha counts -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_banana_happy_mono" />
+    <item android:drawable="@drawable/ic_peanut_joy_mono" />
     <item android:drawable="@drawable/ic_launcher_badge_mono" />
 </layer-list>

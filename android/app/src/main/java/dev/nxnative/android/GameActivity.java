@@ -688,7 +688,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // PEANUTS: DM_VK_TU_FLUSHALL=1 (a game option) is TU_DEBUG=flushall, added here with the option's line: Turnip reads TU_DEBUG once, at the process's first Vulkan
         // device (the readiness check's), so a setenv in the host comes too late; a TU_DEBUG line of env.txt or the game's settings comes later and wins
         if (env.contains("DM_VK_TU_FLUSHALL=1")) env.add("TU_DEBUG=flushall");
-        Lsfg.env(this, id, env);   // frame generation: the user's Lossless.dll and the settings (PEANUTS-JOY: off for the locked game on this GPU)
+        Lsfg.env(this, id, env);   // frame generation: the user's Lossless.dll and the settings (PEANUTS-JOY: off for every game on this GPU)
         GameUpscaler.env(this, id, env);   // the Upscaler (Game settings, the in-game panel): the game's own upscaler and the present's scaling
         env.add(CrtFilter.line(this, id));   // PEANUTS: the CRT filter (Settings › Display, Game settings, the in-game panel; CrtFilter)
         if (Prefs.drsGame(id)) { int[] drs = Prefs.DRS[Prefs.drs(this, id)]; env.add("DM_DRS=" + drs[0] + "," + drs[1]); }   // dynamic resolution range (Prefs.DRS)
@@ -1343,9 +1343,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
     /** Environment keys only the launcher sets: a line of env.txt, env-<id>.txt or the game's own lines that names one is refused (DM_SAVE: see allowSave).
-     *  PEANUTS-JOY: for the locked game on this GPU, the locked settings' keys join them (protectedKeys), so a user line cannot override a locked line. */
+     *  PEANUTS-JOY: for every game on this GPU, the locked settings' keys join them (protectedKeys), so a user line cannot override a locked line. */
     static final java.util.Set<String> PROTECTED = new java.util.HashSet<>(java.util.Arrays.asList("DM_SAVE", "DM_ROMFS", "DM_TEMP", "DM_ROOT", "DM_AOC_DIR", "HOME"));
-    /** The keys a line must not name for this game: PROTECTED, plus the locked settings' keys for the locked game on this GPU (JoyLock). Readiness.gameEnv
+    /** The keys a line must not name for this game: PROTECTED, plus the locked settings' keys for every game on this GPU (JoyLock). Readiness.gameEnv
      *  keeps PROTECTED alone: it strips keys from the whole environment, launcher lines included, and the launcher's own locked lines must stay. */
     static java.util.Set<String> protectedKeys(android.content.Context c, String id) {
         if (!JoyLock.locked(c, id)) return PROTECTED;

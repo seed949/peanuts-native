@@ -33,7 +33,7 @@ final class Lsfg {
     static File privateCopy(Context c) { return new File(c.getFilesDir(), "lsfg/Lossless.dll"); }
 
     private static SharedPreferences prefs(Context c) { return Prefs.of(c); }
-    static boolean on(Context c) { return prefs(c).getBoolean("lsfg", false); }
+    static boolean on(Context c) { if (JoyLock.locked(c, null)) return false; return prefs(c).getBoolean("lsfg", false); }
     static int multiplier(Context c) { return prefs(c).getInt("lsfg_mult", 2); }
     static int target(Context c) { return prefs(c).getInt("lsfg_target", 0); }
     /** Motion estimation resolution, % of the picture: 50 by default (at 1280x720 on an Adreno 740, 3x at the game's own 33 fps where 100 % was not worth one
@@ -95,8 +95,8 @@ final class Lsfg {
         return null;
     }
 
-    /** The host's switches for a run (env.txt lines come after these and win). PEANUTS-JOY: for the locked game on this GPU, frame generation is off:
-     *  the global switch stays as the player left it (other games keep it), but this game always starts with DM_LSFG=0. */
+    /** The host's switches for a run (env.txt lines come after these and win). PEANUTS-JOY: for every game on this GPU, frame generation is off:
+     *  the game always starts with DM_LSFG=0, whatever the global switch says. */
     static void env(Context c, String titleId, List<String> env) {
         if (JoyLock.locked(c, titleId)) { env.add("DM_LSFG=0"); return; }
         File dll = find(c);

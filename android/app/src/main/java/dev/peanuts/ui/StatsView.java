@@ -1022,10 +1022,10 @@ public final class StatsView extends FrameLayout {
         Switch(Context c, boolean on) { super(c); this.on = on; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), g = h * 0.15f;
-            p.setColor(on ? 0xFFFFD43B : blend(track, text2, 0.25f));
+            p.setColor(on ? 0xFFFF6FAE : blend(track, text2, 0.25f));
             r.set(0, 0, w, h);
             c.drawRoundRect(r, h / 2, h / 2, p);
-            p.setColor(on ? 0xFF3B2A1A : text2);
+            p.setColor(on ? 0xFF33101F : text2);
             float d = h - 2 * g, x = on ? w - g - d : g;
             r.set(x, g, x + d, g + d);
             c.drawOval(r, p);

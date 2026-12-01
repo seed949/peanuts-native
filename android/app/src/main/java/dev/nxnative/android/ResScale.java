@@ -40,7 +40,7 @@ final class ResScale {
 
     /** The factor a game starts with, in quarters */
     static int quarters(Context c, String id) {
-        JoyLock.seedResScale(c, id);   // PEANUTS-JOY: the locked game's starting value is 0.5x, written once; the player keeps changing it
+        JoyLock.seedResScale(c, id);   // PEANUTS-JOY: Z-A's starting value is 0.5x, written once; the player keeps changing it
         return QUARTERS[index(Prefs.of(c).getInt(Prefs.gameKey(KEY, id), global(c)))];
     }
 

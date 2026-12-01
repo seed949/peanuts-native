@@ -53,7 +53,7 @@ final class Prefs {
     static boolean rumble(Context c, String titleId) { return of(c).getBoolean(gameKey("rumble", titleId), rumble(c)); }
     static void rumble(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("rumble", titleId), on).commit(); }
     /** Use fast cores (Native.pinThreads): the main screen's default (off: not measured yet, and it may work against the ADPF hint session of vka_perf.c), then each game's own */
-    static boolean pinThreads(Context c) { return of(c).getBoolean("pin_threads", false); }
+    static boolean pinThreads(Context c) { if (JoyLock.locked(c, null)) return true; return of(c).getBoolean("pin_threads", false); }
     static void pinThreadsDefault(Context c, boolean on) { of(c).edit().putBoolean("pin_threads", on).commit(); }
     static boolean pinThreads(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return true; return of(c).getBoolean(gameKey("pin_threads", titleId), pinThreads(c)); }
     static void pinThreads(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("pin_threads", titleId), on).commit(); }
@@ -209,7 +209,7 @@ final class Prefs {
     /** A limited game's cap as saved, without capOf (which turns 45 and 40 into 30 for the other games): its own, else its profile's fps_limit, else the main screen's default, as one of PACE_CAPS */
     static int paceCap(Context c, String titleId) {
         migrateFpsCap(c, titleId);
-        if (JoyLock.locked(c, titleId)) return 30;   // PEANUTS-JOY: the frame rate cap is locked at 30 for this game on this GPU
+        if (JoyLock.locked(c, titleId)) return 30;   // PEANUTS-JOY: the frame rate cap is locked at 30 for every game on this GPU
         int pl = profileLimit(titleId);
         Integer r = recCap(c, titleId);   // the recommended limit comes before the profile's and the main screen's (Recommend.effective)
         Profile p = Profile.of(titleId);
@@ -492,7 +492,7 @@ final class Prefs {
         for (int k : FPS_CAPS) if (k > 0 && k <= v && k > best) best = k;
         return best;
     }
-    static int fpsCap(Context c) { return capOf(of(c).getInt("fps_cap", 60)); }
+    static int fpsCap(Context c) { if (JoyLock.locked(c, null)) return 30; return capOf(of(c).getInt("fps_cap", 60)); }
     static void fpsCap(Context c, int v) { of(c).edit().putInt("fps_cap", v).commit(); }
     /** The game's cap: its own (set in its Game settings or its in-game panel), else the recommended one, else the default */
     // PEANUTS: without the player's own cap or a recommended one, a profile's fps_target beats the main screen's default 60 (-1: passed as nothing, the host starts at the
@@ -500,7 +500,7 @@ final class Prefs {
     // nearest one it does (FrameRateCaps.targetCap: 45 and 40 stay where the engine rows hold them)
     static int fpsCap(Context c, String titleId) {
         migrateFpsCap(c, titleId);
-        if (JoyLock.locked(c, titleId)) return 30;   // PEANUTS-JOY: the frame rate cap is locked at 30 for this game on this GPU
+        if (JoyLock.locked(c, titleId)) return 30;   // PEANUTS-JOY: the frame rate cap is locked at 30 for every game on this GPU
         Integer r = limited(titleId) ? null : recCap(c, titleId);
         int dflt = FrameRateCaps.targetDefault(Profile.of(titleId), of(c).contains("fps_cap") ? fpsCap(c) : null);
         int v = of(c).getInt(gameKey("fps_cap", titleId), r != null ? r : dflt);

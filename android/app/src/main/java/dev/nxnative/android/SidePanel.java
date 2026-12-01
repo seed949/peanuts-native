@@ -400,7 +400,7 @@ final class SidePanel extends FrameLayout {
         // PEANUTS begin: Console mode (Docked / Handheld) while the game runs, for a game whose Resolution does not set the mode (ScreenMode): the host changes the
         // operation mode and posts the console's change notifications, as when a Switch is taken out of its dock (Native.graphicsModeSet with the scale following the
         // mode, hle_oe.c nxhost_graphics_mode_set); the choice is kept for the game
-        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: Handheld is locked for this game on this GPU
+        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: Handheld is locked for every game on this GPU
             head("Console mode");
             note("Handheld (" + JoyLock.note() + ").");
         } else if (ScreenMode.fixed(game()) == null) {
@@ -419,7 +419,7 @@ final class SidePanel extends FrameLayout {
         }
         // PEANUTS end
         head("Frame rate cap");   // the game's own frame rate; frame generation (below, its own heading) adds frames on top
-        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: the frame rate cap is locked at 30 for this game on this GPU
+        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: the frame rate cap is locked at 30 for every game on this GPU
             note("30 fps (" + JoyLock.note() + ").");
         } else {
         caps = new RadioGroup(act);
@@ -502,7 +502,7 @@ final class SidePanel extends FrameLayout {
         }
 
         if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: frame generation is off for this game in this build
-            note("Frame generation is off for this game (" + JoyLock.note() + ").");
+            note("Frame generation is off for every game (" + JoyLock.note() + ").");
         } else {
             lsfgNow = Lsfg.rows(act, box, "", () -> { Lsfg.push(act); refresh(); });
         }

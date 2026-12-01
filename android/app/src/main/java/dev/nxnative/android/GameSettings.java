@@ -192,7 +192,7 @@ final class GameSettings {
                 picture.add(new Ui.Setting(a, "🌀", "Motion clarity", v -> clarity(a, g, again)).value(dflt(GameUpscaler.ownClarity(a, id), DlssTune.clarityName(GameUpscaler.clarity(a, id)))).chevron(a).sub());
             if (DlssTune.showsSharp(dm))
                 picture.add(new Ui.Setting(a, "✨", DlssTune.sharpTitle(dm), v -> dlssSharp(a, g, again)).value(dflt(GameUpscaler.ownDlssSharp(a, id), DlssTune.sharpName(GameUpscaler.dlssSharp(a, id)))).chevron(a).sub());
-        } else if (JoyLock.locked(a, id)) {   // PEANUTS-JOY: SGSR 1 is locked for this game on this GPU
+        } else if (JoyLock.locked(a, id)) {   // PEANUTS-JOY: SGSR 1 is locked for every game on this GPU
             picture.add(track(recRows, Recommend.UPSCALER, new Ui.Setting(a, "🔍", "Upscaler", null).value("SGSR 1 (" + JoyLock.note() + ")")));
         } else {
             picture.add(track(recRows, Recommend.UPSCALER, new Ui.Setting(a, "🔍", "Upscaler", v -> upscaler(a, g, again)).value(shortName(GameUpscaler.MODES[GameUpscaler.mode(a, id)])).chevron(a)));
@@ -205,7 +205,7 @@ final class GameSettings {
             picture.add(new Ui.Setting(a, "🔳", "Aspect ratio", v -> aspect(a, g, again)).value(aspectLabel(a, id)).chevron(a));
 
         // ---- Speed ----
-        Ui.Setting cap = JoyLock.locked(a, id)   // PEANUTS-JOY: the frame rate cap is locked at 30 for this game on this GPU
+        Ui.Setting cap = JoyLock.locked(a, id)   // PEANUTS-JOY: the frame rate cap is locked at 30 for every game on this GPU
                 ? speed.add(track(recRows, Recommend.FPS_CAP, new Ui.Setting(a, "⏱️", "Frame rate cap", null).value("30 fps (" + JoyLock.note() + ")")))
                 : speed.add(track(recRows, Recommend.FPS_CAP, new Ui.Setting(a, "⏱️", "Frame rate cap", v -> cap(a, g, again)).value(capLabel(a, id)).chevron(a)));
         if (Prefs.limited(id) && Prefs.presentOnly(id)) { cap.badge("Experimental"); speed.info += " " + Prefs.PRESENT_ONLY_NOTE; }
@@ -471,7 +471,7 @@ final class GameSettings {
         if (!JoyLock.locked(a, id)) return s;
         s.toggle.setEnabled(false);
         s.view.setAlpha(0.6f);
-        return s.note(JoyLock.note() + " for this game on this phone.");
+        return s.note(JoyLock.note() + " for every game on this phone.");
     }
 
     /** The Performance tab's chip: the GPU (GLES's renderer, GpuGl) and the driver this game starts with (an installed one's name, else the system driver's from the kept facts) */
