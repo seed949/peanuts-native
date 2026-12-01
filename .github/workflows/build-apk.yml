@@ -18,6 +18,10 @@
 # "cannot find symbol: variable ic_close". It also makes the output
 # nxnative-android-peanuts.apk (dev app id dev.nxnative.android.peanuts),
 # so the upload step below names that.
+# -PnxAppId=joy (with -PnxLabel) installs beside the official Peanuts
+# Native: same package id would refuse to install over it (different
+# signing key -> "package appears to be invalid"). App id becomes
+# dev.nxnative.android.joy with its own data; label "Peanuts Joy G67".
 # Triggered on pushes to this branch and by hand (Actions > Build APK > Run workflow).
 name: Build APK (Joy G67, Z-A locked)
 
@@ -102,7 +106,7 @@ jobs:
       - name: Build the APK (Z-A only, locked settings)
         working-directory: android/app
         run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Peanuts Joy G67" -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
           ls -lh out/nxnative-android-peanuts.apk
 
       - name: Upload the APK
