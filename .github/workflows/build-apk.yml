@@ -85,7 +85,9 @@ jobs:
         env:
           MSBuildEnableWorkloadResolver: 'false'
         run: |
-          sh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
+          # ondevice-stage.sh is a zsh script (shebang #!/bin/zsh, uses
+          # ${0:A:h}); running it with 'sh' (dash) fails with "Bad substitution".
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
           ls -l "$RUNNER_TEMP/stage-work/stage/lib"
           ls "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/os.py" \
              "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/site-packages/lz4/frame/_frame.cpython-314-aarch64-linux-android.so" \
