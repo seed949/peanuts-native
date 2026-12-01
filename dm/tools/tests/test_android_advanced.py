@@ -20,7 +20,7 @@ class Wiring(unittest.TestCase):
 
     def test_game_activity_puts_advanced_before_env_txt(self):
         s = (JAVA / 'GameActivity.java').read_text(encoding='utf-8')
-        self.assertLess(s.index('AdvancedSettings.lines(this, id, PROTECTED), "Advanced"'), s.index('guard(userEnv(new File(files, "env.txt")), "env.txt", false)'))
+        self.assertLess(s.index('AdvancedSettings.lines(this, id, protectedKeys(this, id)), "Advanced"'), s.index('guard(userEnv(new File(files, "env.txt")), "env.txt", false)'))
         self.assertIn('Native.note(n)', s[s.index('advNotes) Native') - 40:])
 
 

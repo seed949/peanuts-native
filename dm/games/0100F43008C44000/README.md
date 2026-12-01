@@ -99,6 +99,10 @@ Two wall-clock seconds of forward input from the same station autosave brought t
 A cold launch processed all 221 seed records in 7.0 seconds before guest entry. Turnip created all 221 pipelines. The preparation screen, title and controllable station all rendered. Entering the station still created one transform-feedback pipeline on the frame path (34.5 ms). Relaunching read 4,204,637 bytes of driver cache, skipped the blocking preparation screen and finished background prewarm in under 0.1 seconds.
 
 One shared 40-profile dev APK was used for all device runs. Its per-title test environment supplied the corrected first-frame timing value and the captured seed. The release asset merge reproduced the seed byte for byte, and the generated release catalog contained the corrected value and driver recommendation.
+
+### Motorola G67 Power 5G, Peanuts Native 0.1.9
+
+On a Motorola moto g67 power 5G (Snapdragon 7s Gen 2, Adreno 710, 8 GB RAM), the Vulkan properties read gpu.device `0x7010000`, gpu.vendor `0x5143`, system driver 512.800.70, Vulkan 1.3.284. In Lumiose City the game ran below 20 fps on the system driver and around 20 fps on Turnip (vauzi build), so the Android profile recommends Turnip on that GPU and driver, with a 30 fps cap and the SGSR 1 upscaler. The 30 fps target is an aim, not a measured result: the Adreno 710 is weaker than the Adreno 740 above, which held only 41.8 fps at a 60 cap in the lighter, stationary station scene.
 <!-- PEANUTS end -->
 
 ## Build performance

@@ -73,6 +73,7 @@ final class ScreenMode {
     static boolean own(Context c, String id) { return Prefs.of(c).contains(Prefs.gameKey(KEY, id)); }
 
     static int mode(Context c, String id) {
+        if (JoyLock.locked(c, id)) return 1;   // PEANUTS-JOY: Handheld is locked for this game on this GPU
         int g = global(c);
         return Prefs.of(c).getInt(Prefs.gameKey(KEY, id), g < 0 ? ownMode(c, id) : g) == 1 ? 1 : 0;   // PEANUTS: ownMode (12 GB or less)
     }
@@ -94,6 +95,8 @@ final class ScreenMode {
     /** The game's row in Picture, or null for a game without one */
     static Ui.Setting row(MainActivity a, Game g, Runnable done) {
         String id = g.titleId, fx = fixed(id);
+        if (JoyLock.locked(a, id)) return new Ui.Setting(a, "📺", "Console mode", null).value("Handheld (" + JoyLock.note() + ")")
+                .note("Handheld draws up to 720p, lighter on the GPU. " + JoyLock.note() + " for this game on this phone.");
         if (fx != null && fx.isEmpty()) return null;
         if (fx != null) return new Ui.Setting(a, "📺", "Console mode", null).value(fx);
         Ui.Setting s = new Ui.Setting(a, "📺", "Console mode", v -> {

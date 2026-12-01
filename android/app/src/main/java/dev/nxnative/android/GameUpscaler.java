@@ -37,6 +37,7 @@ final class GameUpscaler {
     static boolean ownMode(Context c, String titleId) { return Prefs.of(c).contains(Prefs.gameKey("ndsr_choice2", titleId)); }
     /** The game's own choice, else the recommended one (Prefs.recommended), else the main screen's */
     static int mode(Context c, String titleId) {
+        if (JoyLock.locked(c, titleId)) return MODE_DEFAULT;   // PEANUTS-JOY: SGSR 1 is locked for this game on this GPU
         int r = Prefs.dlssGame(titleId) ? -1 : Recommend.index(Recommend.UPSCALERS, Prefs.rec(c, titleId, Recommend.UPSCALER)), d = r >= 0 ? r : mode(c);
         int m = Prefs.of(c).getInt(Prefs.gameKey("ndsr_choice2", titleId), d);
         return m >= 0 && m < MODES.length ? m : d;
@@ -118,6 +119,16 @@ final class GameUpscaler {
 
     /** The in-game panel's rows: the upscaler, and FSR's sharpness while FSR 1 is the choice; each applied at once (the same per-game choice as Game settings › Upscaler). A game on the DLSS stand-in gets dlssRows instead */
     static void rows(Context c, String titleId, LinearLayout box) {
+        if (JoyLock.locked(c, titleId)) {   // PEANUTS-JOY: SGSR 1 is locked for this game on this GPU; the row shows the locked value only
+            TextView head = new TextView(c);
+            head.setText("Upscaler");
+            head.setPadding(0, 24, 0, 0);
+            box.addView(head);
+            TextView t = new TextView(c);
+            t.setText("SGSR 1 (" + JoyLock.note() + ")");
+            box.addView(t);
+            return;
+        }
         if (Prefs.dlssGame(titleId)) { dlssRows(c, titleId, box); return; }
         TextView head = new TextView(c);
         head.setText("Upscaler");

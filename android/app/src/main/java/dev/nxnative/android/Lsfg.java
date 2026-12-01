@@ -95,8 +95,10 @@ final class Lsfg {
         return null;
     }
 
-    /** The host's switches for a run (env.txt lines come after these and win) */
-    static void env(Context c, List<String> env) {
+    /** The host's switches for a run (env.txt lines come after these and win). PEANUTS-JOY: for the locked game on this GPU, frame generation is off:
+     *  the global switch stays as the player left it (other games keep it), but this game always starts with DM_LSFG=0. */
+    static void env(Context c, String titleId, List<String> env) {
+        if (JoyLock.locked(c, titleId)) { env.add("DM_LSFG=0"); return; }
         File dll = find(c);
         if (dll != null) env.add("DM_LSFG_DLL=" + dll.getPath());
         env.add("DM_LSFG=" + (on(c) ? 1 : 0));

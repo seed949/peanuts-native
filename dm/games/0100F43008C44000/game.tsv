@@ -46,6 +46,15 @@ shader_note	Pokémon Legends: Z-A shaders
 # PEANUTS: prefer installed Turnip on the Thor GPU and Qualcomm driver that aborted in the opening (README.md, AYN Thor).
 recommend	gpu.device=0x43050a01,driver.id=8,driver.version=0x802a4035	driver=18
 
+# PEANUTS-JOY (private build): Adreno 710 on the Motorola G67 Power 5G (README.md, Motorola G67 Power 5G): gpu.device 0x7010000, gpu.vendor 0x5143, system driver
+# 512.800.70. Turnip (vauzi) measured ~20 fps in Lumiose City, better than the below-20 fps on the system driver, so Turnip is the default here; it is a
+# recommendation only, the player's own driver pick still wins.
+recommend	gpu.device=0x7010000,driver.id=8	driver=18
+# PEANUTS-JOY (private build): 30 fps cap on the Adreno 710 (README.md, Motorola G67 Power 5G); the profile's own fps_limit is 30 already, this keeps it.
+recommend	gpu.device=0x7010000,driver.id=8	fps_cap=30
+# PEANUTS-JOY (private build): SGSR 1 on the Adreno 710 (README.md, Motorola G67 Power 5G); the cheapest upscaler that stays sharp.
+recommend	gpu.device=0x7010000,driver.id=8	upscaler=sgsr1
+
 # PEANUTS begin: use the elapsed SDK tick for Trinity's per-frame nanosecond period.
 # The five-period table is copied to private writable storage. Its four fallback periods stay stock.
 # The first tick uses the selected cap. A long pause is bounded by the slowest stock period.

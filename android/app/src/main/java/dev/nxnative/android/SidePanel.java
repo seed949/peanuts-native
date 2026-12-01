@@ -400,7 +400,10 @@ final class SidePanel extends FrameLayout {
         // PEANUTS begin: Console mode (Docked / Handheld) while the game runs, for a game whose Resolution does not set the mode (ScreenMode): the host changes the
         // operation mode and posts the console's change notifications, as when a Switch is taken out of its dock (Native.graphicsModeSet with the scale following the
         // mode, hle_oe.c nxhost_graphics_mode_set); the choice is kept for the game
-        if (ScreenMode.fixed(game()) == null) {
+        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: Handheld is locked for this game on this GPU
+            head("Console mode");
+            note("Handheld (" + JoyLock.note() + ").");
+        } else if (ScreenMode.fixed(game()) == null) {
             head("Console mode");
             RadioGroup cm = new RadioGroup(act);
             for (int k = 0; k < 2; k++) { RadioButton b = new RadioButton(act); b.setId(ID_CONSOLE + k); b.setText(ScreenMode.NAMES[k]); cm.addView(b); }
@@ -416,6 +419,9 @@ final class SidePanel extends FrameLayout {
         }
         // PEANUTS end
         head("Frame rate cap");   // the game's own frame rate; frame generation (below, its own heading) adds frames on top
+        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: the frame rate cap is locked at 30 for this game on this GPU
+            note("30 fps (" + JoyLock.note() + ").");
+        } else {
         caps = new RadioGroup(act);
         if (Prefs.limited(game())) {   // a frame limit, no locking (Prefs.PACE_CAPS)
             int[] choices = FrameRateCaps.menu(), allowed = Prefs.paceOffered(act, game());   // PEANUTS: not above the display's highest refresh rate (fps cap audit B5)
@@ -460,6 +466,7 @@ final class SidePanel extends FrameLayout {
             });
         }
         box.addView(caps);
+        }   // PEANUTS-JOY: end of the unlocked cap rows
         if (Prefs.limited(game())) {
             String why = Prefs.screenNote(act, game());   // PEANUTS: why 90 or 120 is greyed (fps cap audit B5)
             note((why != null ? why + " " : "") + "Switching to or from Game owned applies on the next start.");
@@ -482,7 +489,9 @@ final class SidePanel extends FrameLayout {
         }
         fpsNow = note("");
         boolean simple = Prefs.simpleRes(act, game());   // a game with Resolution presets, tester rows off: no Upscaler or Dynamic resolution here (Settings › Help › Tester settings)
-        if (!simple && (Prefs.dlssGame(game()) || GameUpscaler.shown(act, game()))) {   // right under the frame rate cap: the Upscaler (the game's own upscaler and the window's scaling to the screen), for games whose network it replaces; for a game on the DLSS stand-in (no network to replace), the stand-in's modes with Motion clarity / sharpness
+        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: the upscaler is locked (SGSR 1); GameUpscaler.rows shows the locked value only
+            GameUpscaler.rows(act, game(), box);
+        } else if (!simple && (Prefs.dlssGame(game()) || GameUpscaler.shown(act, game()))) {   // right under the frame rate cap: the Upscaler (the game's own upscaler and the window's scaling to the screen), for games whose network it replaces; for a game on the DLSS stand-in (no network to replace), the stand-in's modes with Motion clarity / sharpness
             GameUpscaler.rows(act, game(), box);
             note(dev.peanuts.smooth.DevView.panel(act, act instanceof GameActivity && ((GameActivity) act).live() ? "Applies from the next frame, kept for this game (the same setting as Game settings › Upscaler)."
                     : "Applies at the next start (this run takes no live changes: DM_CTL is off)."));   // PEANUTS: Developer view off: player words (DevView.panel)
@@ -492,7 +501,11 @@ final class SidePanel extends FrameLayout {
             box.addView(DrsSlider.view(act, Prefs.drs(act, game()), drsHead::setText, i -> { Prefs.drs(act, game(), i); Native.drsSet(Prefs.DRS[i][0], Prefs.DRS[i][1]); }));
         }
 
-        lsfgNow = Lsfg.rows(act, box, "", () -> { Lsfg.push(act); refresh(); });
+        if (JoyLock.locked(act, game())) {   // PEANUTS-JOY: frame generation is off for this game in this build
+            note("Frame generation is off for this game (" + JoyLock.note() + ").");
+        } else {
+            lsfgNow = Lsfg.rows(act, box, "", () -> { Lsfg.push(act); refresh(); });
+        }
 
         Profile prof = Profile.of(game());
         if (prof != null) {
@@ -904,7 +917,7 @@ final class SidePanel extends FrameLayout {
             else if (restart) fpsNow.setText("Restart the game to apply " + Prefs.paceLabel(chosen) + ".");
             else if (other) fpsNow.setText("This game moves in whole frames: " + chosen + " fps runs at " + held + " fps, at full game speed.");
             else if (runs != null) fpsNow.setText(runs);
-        } else {
+        } else if (caps != null) {   // PEANUTS-JOY: no cap rows when the cap is locked (caps stays null); the locked note above stands instead
             // PEANUTS: the caps the host holds now, 40 and 45 too (Prefs.offeredCaps, the stats page and adb take the same); its answer counts once the game presents
             int[] choices = FrameRateCaps.targetMenu(), offered = Prefs.offeredCaps(act, game(), cap >= 0 && now > 0 ? rates : -1);
             for (int i = 0; i < choices.length; i++) {

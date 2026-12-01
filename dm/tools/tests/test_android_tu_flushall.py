@@ -18,8 +18,8 @@ class TuFlushall(unittest.TestCase):
     def test_readiness_check_takes_it_before_the_user_lines(self):
         s = ACT.read_text(encoding='utf-8')
         hold = s[s.index('private boolean readinessHold('):]
-        self.assertLess(hold.index('settingsEnv(id, pack, genv);'), hold.index('genv.addAll(quietEnv(new File(files, "env.txt")));'))
-        self.assertLess(hold.index('genv.addAll(envLines(Prefs.gameEnv(this, id)));'), hold.index('Readiness.gameEnv(genv, PROTECTED)'))
+        self.assertLess(hold.index('settingsEnv(id, pack, genv);'), hold.index('genv.addAll(guard(quietEnv(new File(files, "env.txt")), "env.txt", false));'))
+        self.assertLess(hold.index('genv.addAll(guard(envLines(Prefs.gameEnv(this, id)), "the game\'s settings", false));'), hold.index('Readiness.gameEnv(genv, PROTECTED)'))
 
 
 if __name__ == '__main__':

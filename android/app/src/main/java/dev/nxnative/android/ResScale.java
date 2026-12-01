@@ -39,7 +39,10 @@ final class ResScale {
     static boolean own(Context c, String id) { return Prefs.of(c).contains(Prefs.gameKey(KEY, id)); }
 
     /** The factor a game starts with, in quarters */
-    static int quarters(Context c, String id) { return QUARTERS[index(Prefs.of(c).getInt(Prefs.gameKey(KEY, id), global(c)))]; }
+    static int quarters(Context c, String id) {
+        JoyLock.seedResScale(c, id);   // PEANUTS-JOY: the locked game's starting value is 0.5x, written once; the player keeps changing it
+        return QUARTERS[index(Prefs.of(c).getInt(Prefs.gameKey(KEY, id), global(c)))];
+    }
 
     static void set(Context c, String id, Integer quarters) {
         if (quarters == null) Prefs.of(c).edit().remove(Prefs.gameKey(KEY, id)).commit();
