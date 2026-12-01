@@ -11,7 +11,13 @@
 #      and the PEANUTS pack worker (dm/peanuts/pack_worker/build.sh).
 #   2. android/app/gradlew -PnxPackStage=<stage> -PnxGames=0100F43008C44000 apk
 #      builds the APK (NDK 28.2.13676358, Java 17, arm64-v8a, debug-signed)
-#      and copies it to android/app/out/nxnative-android.apk.
+#      and copies it to android/app/out/nxnative-android-peanuts.apk.
+# -PnxApp=peanuts is REQUIRED: build.gradle only adds src/peanuts/res
+# (which holds R.drawable.ic_close and the other peanut icons) when
+# nxApp == 'peanuts'; without it :compileReleaseJavaWithJavac fails with
+# "cannot find symbol: variable ic_close". It also makes the output
+# nxnative-android-peanuts.apk (dev app id dev.nxnative.android.peanuts),
+# so the upload step below names that.
 # Triggered on pushes to this branch and by hand (Actions > Build APK > Run workflow).
 name: Build APK (Joy G67, Z-A locked)
 
@@ -96,13 +102,13 @@ jobs:
       - name: Build the APK (Z-A only, locked settings)
         working-directory: android/app
         run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
-          ls -lh out/nxnative-android.apk
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
+          ls -lh out/nxnative-android-peanuts.apk
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
           name: peanuts-native-joy-g67-za
-          path: android/app/out/nxnative-android.apk
+          path: android/app/out/nxnative-android-peanuts.apk
           if-no-files-found: error
           retention-days: 30
