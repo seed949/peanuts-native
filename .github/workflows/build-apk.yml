@@ -1,6 +1,12 @@
-# PEANUTS-JOY: builds the locked-settings APK for Pokemon Legends: Z-A on the
+# PEANUTS-JOY: builds the locked-settings APK for 11 Pokemon games on the
 # Motorola G67 (Adreno 710) from the joy-g67-za-locked branch: the real,
 # playable on-device packer (not -PnxPackEngine=fake, whose packs never start).
+# The games: Legends: Z-A, Scarlet, Violet, Sword, Shield, Legends: Arceus,
+# Let's Go Pikachu, Let's Go Eevee, Brilliant Diamond, Shining Pearl and
+# Mystery Dungeon: Rescue Team DX. Pokopia is deliberately left out: it is a
+# Switch 2 title, the heaviest of the Pokemon games. The locked settings are
+# global (JoyLock.java) for every game on this GPU; only Z-A's res-scale seed
+# (0.5x) stays per-game.
 #
 # How it works (android/README.md "Build the APK", android/ONDEVICE.md):
 #   1. peanuts/scripts/ondevice-stage.sh makes the packer stage on Linux
@@ -9,9 +15,14 @@
 #      python-lz4, libnxpack/libzbicdec/libcra, the .NET 10 translator
 #      (dm/gfx/tools/dmsh_xlate_android/build.sh), SPIRV-Tools' validator,
 #      and the PEANUTS pack worker (dm/peanuts/pack_worker/build.sh).
-#   2. android/app/gradlew -PnxPackStage=<stage> -PnxGames=0100F43008C44000 apk
+#   2. android/app/gradlew -PnxPackStage=<stage> -PnxGames=<the 11 title IDs below> apk
 #      builds the APK (NDK 28.2.13676358, Java 17, arm64-v8a, debug-signed)
 #      and copies it to android/app/out/nxnative-android-peanuts.apk.
+#      The 11 games: 0100F43008C44000 (Z-A), 0100A3D008C5C000 (Scarlet),
+#      01008F6008C5E000 (Violet), 0100ABF008968000 (Sword), 01008DB008C2C000
+#      (Shield), 01001F5010DFA000 (Arceus), 010003F003A34000 (Let's Go Pikachu),
+#      0100187003A36000 (Let's Go Eevee), 0100000011D90000 (Brilliant Diamond),
+#      010018E011D92000 (Shining Pearl), 01003D200BAA2000 (Mystery Dungeon DX).
 # -PnxApp=peanuts is REQUIRED: build.gradle only adds src/peanuts/res
 # (which holds R.drawable.ic_close and the other peanut icons) when
 # nxApp == 'peanuts'; without it :compileReleaseJavaWithJavac fails with
@@ -103,10 +114,10 @@ jobs:
              "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/site-packages/lz4/frame/_frame.cpython-314-aarch64-linux-android.so" \
              "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so"
 
-      - name: Build the APK (Z-A only, locked settings)
+      - name: Build the APK (11 Pokemon games, locked settings)
         working-directory: android/app
         run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Peanuts Joy G67" -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Peanuts Joy G67" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.1.9-1-joy apk --console=plain
           ls -lh out/nxnative-android-peanuts.apk
 
       - name: Upload the APK
