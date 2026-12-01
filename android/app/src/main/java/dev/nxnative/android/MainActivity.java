@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
         build();
         if (!onHome()) dev.peanuts.ui.PagePlace.restore(saved, pageScroll());   // PEANUTS: made again (a fold, dark mode, Android ended the process): the page where it was (dev.peanuts.ui.PagePlace)
         if (saved == null) { setIntent(gated(getIntent())); fromIntent(getIntent()); if (!dev.peanuts.GameReturn.back(this, getIntent())) dev.peanuts.users.WhoPlaysActivity.appOpened(this, getIntent()); /* PEANUTS: Home made anew by the app's icon while a game runs (GameReturn); else, opened by the icon, "Who's playing?" first with two users or more (dev.peanuts.users) */ }   // start() reads no_pause from getIntent() too
-        GpuGl.probe(this, () -> { if (!isFinishing() && settingsGame != null) gameSettingsAgain(); });   // the GPU's name and, before any readiness check, the system driver's facts for the recommendations
+        GpuGl.probe(this, () -> { if (isFinishing()) return; if (settingsGame != null) gameSettingsAgain(); else if (settingsPage && JoyLock.locked(this, null)) settingsAgain(); });   // the GPU's name and, before any readiness check, the system driver's facts for the recommendations; the global Settings page rebuilds once the probe says this is the locked GPU
         Updater.onStart(this);   // the release app: a newer release on GitHub opens the update popup (once per process start: not on a resume or a rotation)
         dev.peanuts.ctl.Ctl.attach(this);   // PEANUTS: control commands that waited for this screen run now (they come from dev.peanuts.ctl's own queue, never from this intent)
     }
@@ -148,6 +148,16 @@ public final class MainActivity extends Activity {
     /** The game's settings page again after a choice changed its rows, scrolled where it was */
     private void gameSettingsAgain() {
         if (settingsGame == null) return;
+        int y = scrollY();
+        View f = getCurrentFocus();
+        int at = f == null ? -1 : PadFocus.focusables(pageRoot()).indexOf(f);   // a controller's focus stays on the same row after the page is built again
+        build();
+        scrollTo(y);
+        if (at >= 0 && !pageRoot().isInTouchMode()) pageRoot().post(() -> { java.util.ArrayList<View> l = PadFocus.focusables(pageRoot()); if (at < l.size()) l.get(at).requestFocus(); });
+    }
+
+    /** The global Settings page again once the GPU probe finished, scrolled where it was: rows built before the probe show the lock now */
+    private void settingsAgain() {
         int y = scrollY();
         View f = getCurrentFocus();
         int at = f == null ? -1 : PadFocus.focusables(pageRoot()).indexOf(f);   // a controller's focus stays on the same row after the page is built again

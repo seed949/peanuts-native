@@ -16,10 +16,12 @@ import java.util.Set;
  *
  * The locks live in the getters (Prefs, ScreenMode, GameUpscaler, Lsfg), never in the stored values, so "Reset to defaults" stays safe: it only removes
  * stored values, and the getters still return the locked ones for this phone. They apply to every game (and to the global Settings screen, where the
- * title is null) when the phone's own driver reports this GPU (gpu.device 0x7010000, the raw VkPhysicalDeviceProperties.deviceID:
- * dm/gfx/vk_android/vka_readiness.c), so other phones are untouched. Before the first readiness check has run on the phone's own driver there are no
- * facts yet, so the locks wait for them; the check runs before every game start, and the locks are in force from the first real start on.
- * The one exception is the resolution scale's 0.5x starting value, which stays Z-A-only (seedResScale): lighter games start at their own default.
+ * title is null) when this GPU is detected. The detection reads, in order: the phone's own driver's facts (gpu.device 0x7010000, the raw
+ * VkPhysicalDeviceProperties.deviceID: dm/gfx/vk_android/vka_readiness.c); any installed driver's stored readiness answer — the physical GPU is the same
+ * whichever driver ran the check, so a Turnip user's answer identifies the hardware too; and, before any check has run, the launcher-start GLES probe's
+ * renderer name ("Adreno 710"). The GLES stand-in facts alone cannot identify the GPU: they carry gpu.vendor but no gpu.device, which is why the locks
+ * used to wait for a readiness check on the phone's own driver — a check a Turnip user never runs, so the locks never engaged. The one exception is
+ * the resolution scale's 0.5x starting value, which stays Z-A-only (seedResScale): lighter games start at their own default.
  */
 final class JoyLock {
     private JoyLock() {}
@@ -29,13 +31,26 @@ final class JoyLock {
     /** Adreno 710 (Motorola G67 Power 5G): Vulkan properties screenshot, 2026-12-01 */
     static final int GPU_DEVICE = 0x7010000;
     static final int GPU_VENDOR = 0x5143;
+    /** The same GPU as the GLES renderer short name (Readiness.gpuName): "Adreno (TM) 710" reads "Adreno 710" */
+    static final String GPU_NAME = "Adreno 710";
 
-    /** Whether the locked settings apply here: every game on this GPU. A null titleId is the global Settings screen: the locks hold there too. facts() is empty until a readiness check has run on the phone's own driver. */
+    /** Whether the locked settings apply here: every game on this GPU. A null titleId is the global Settings screen: the locks hold there too. The GPU
+     *  is detected however it was found: the system driver's facts, any installed driver's stored readiness answer, or the GLES renderer name from the
+     *  launcher-start probe (null until the probe completes, so the global Settings page rebuilds when it does). */
     static boolean locked(Context c, String titleId) {
-        Map<String, String> sys = Prefs.facts(c, Recommend.SYSTEM);
-        if (sys == null || !sys.containsKey("gpu.device") || !sys.containsKey("gpu.vendor")) return false;
+        if (isAdreno710(Prefs.facts(c, Recommend.SYSTEM))) return true;
+        for (GpuDriver.Info i : GpuDriver.installed(c)) {
+            if (isAdreno710(Prefs.facts(c, i.dir.getName()))) return true;
+        }
+        String name = GpuGl.name();
+        return name != null && GPU_NAME.equalsIgnoreCase(name);
+    }
+
+    /** Whether these facts name this GPU: the raw Vulkan device and vendor IDs */
+    private static boolean isAdreno710(Map<String, String> facts) {
+        if (facts == null || !facts.containsKey("gpu.device") || !facts.containsKey("gpu.vendor")) return false;
         try {
-            return Long.decode(sys.get("gpu.device")) == GPU_DEVICE && Long.decode(sys.get("gpu.vendor")) == GPU_VENDOR;
+            return Long.decode(facts.get("gpu.device")) == GPU_DEVICE && Long.decode(facts.get("gpu.vendor")) == GPU_VENDOR;
         } catch (NumberFormatException e) {
             return false;
         }
