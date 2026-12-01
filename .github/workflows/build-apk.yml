@@ -36,8 +36,6 @@ jobs:
     name: Build the locked APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    env:
-      NX_PACK_STAGE: ${{ runner.temp }}/stage-work/stage
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,7 +89,7 @@ jobs:
       - name: Build the APK (Z-A only, locked settings)
         working-directory: android/app
         run: |
-          ./gradlew -PnxPackStage="$NX_PACK_STAGE" -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxGames=0100F43008C44000 -PnxVersion=0.1.9-1-joy apk --console=plain
           ls -lh out/nxnative-android.apk
 
       - name: Upload the APK
