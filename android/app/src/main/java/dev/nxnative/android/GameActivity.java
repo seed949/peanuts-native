@@ -698,7 +698,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // PEANUTS: DM_VK_TU_FLUSHALL=1 (a game option) is TU_DEBUG=flushall, added here with the option's line: Turnip reads TU_DEBUG once, at the process's first Vulkan
         // device (the readiness check's), so a setenv in the host comes too late; a TU_DEBUG line of env.txt or the game's settings comes later and wins
         if (env.contains("DM_VK_TU_FLUSHALL=1")) env.add("TU_DEBUG=flushall");
-        Lsfg.env(this, id, env);   // frame generation: the user's Lossless.dll and the settings (PEANUTS-JOY: off for every game on this GPU)
+        Lsfg.env(this, env);   // frame generation: the user's Lossless.dll and the settings
         GameUpscaler.env(this, id, env);   // the Upscaler (Game settings, the in-game panel): the game's own upscaler and the present's scaling
         env.add(CrtFilter.line(this, id));   // PEANUTS: the CRT filter (Settings › Display, Game settings, the in-game panel; CrtFilter)
         if (Prefs.drsGame(id)) { int[] drs = Prefs.DRS[Prefs.drs(this, id)]; env.add("DM_DRS=" + drs[0] + "," + drs[1]); }   // dynamic resolution range (Prefs.DRS)
@@ -813,10 +813,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // process's first Vulkan device, and a driver reads some variables only then (FD_DEV_FEATURES, TU_DEBUG: GitHub #40)
         List<String> genv = new ArrayList<>();
         settingsEnv(id, pack, genv);   // PEANUTS: pass the pack build for FPSLocker selection
-        genv.addAll(AdvancedSettings.lines(this, id, protectedKeys(this, id)));   // Advanced rows come before env.txt's lines
-        genv.addAll(guard(quietEnv(new File(files, "env.txt")), "env.txt", false));   // PEANUTS-JOY: the user's lines are guarded too (a locked key is refused)
-        genv.addAll(guard(envLines(Prefs.gameEnv(this, id)), "the game's settings", false));
-        genv.addAll(guard(quietEnv(new File(files, "env-" + id + ".txt")), "env-" + id + ".txt", false));
+        genv.addAll(AdvancedSettings.lines(this, id, PROTECTED));   // Advanced rows come before env.txt's lines
+        genv.addAll(quietEnv(new File(files, "env.txt")));
+        genv.addAll(envLines(Prefs.gameEnv(this, id)));
+        genv.addAll(quietEnv(new File(files, "env-" + id + ".txt")));
         String[] denv = Readiness.gameEnv(genv, PROTECTED);
         readinessEnv = denv.length;
         probedChoice = probedChoice(denv, id);
@@ -1019,7 +1019,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             int nupFd = PickedNup.is(this, game.getPath()) ? PickedNup.detachedFd(this, game) : -1;
             if (nupFd >= 0) romfs = PickedPath.forHost(romfs, game, nupFd);
             // The user's lines, read first: the paths the launcher sets cannot be changed by them (guard), but the test app's env-<id>.txt may name a test save folder (one game's file only: a global DM_SAVE would point every game at one save)
-            List<String> user = new ArrayList<>(guard(AdvancedSettings.lines(this, id, protectedKeys(this, id)), "Advanced", false));   // Settings > Advanced and the game's Advanced switches: before env.txt, so its lines and the game's own win
+            List<String> user = new ArrayList<>(guard(AdvancedSettings.lines(this, id, PROTECTED), "Advanced", false));   // Settings > Advanced and the game's Advanced switches: before env.txt, so its lines and the game's own win
             List<String> envTxt = guard(userEnv(new File(files, "env.txt")), "env.txt", false);
             user.addAll(envTxt);   // diagnostic switches (every game: never DM_SAVE) (DM_SVC=1, DM_FS=1, ...), as the iPhone's Documents/env.txt
             user.addAll(guard(dev.peanuts.local.LocalStart.lines(this, id, LinkPlay.env(this, id)), "Link Play", false));   // Game settings › Link Play (before the typed lines, which win)   // PEANUTS: a Local start's lines in place of Link Play's (dev.peanuts.local.LocalStart, Play together)
@@ -1028,7 +1028,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             List<String[]> fromFiles = new ArrayList<>();   // for the log's [adv] lines
             for (String l : envTxt) fromFiles.add(new String[] {l, "env.txt"});
             for (String l : extra) fromFiles.add(new String[] {l, "Extra environment"});
-            advNotes = AdvancedSettings.notes(this, id, protectedKeys(this, id), fromFiles);
+            advNotes = AdvancedSettings.notes(this, id, PROTECTED, fromFiles);
             user.addAll(guard(userEnv(new File(files, "env-" + id + ".txt")), "env-" + id + ".txt", testApp()));   // and env-<title ID>.txt (adb), the same for one game
             // the save is the application's: a program pack (a Switch 2 Edition's program 1, its pack.tsv's application row) keeps the game's save, as on the console;
             // its temp, logs and host are its own. So every start of it (the card's edition switch, a frontend, a shortcut) plays the same save
@@ -1381,17 +1381,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         saveLocked = save;
     }
 
-    /** Environment keys only the launcher sets: a line of env.txt, env-<id>.txt or the game's own lines that names one is refused (DM_SAVE: see allowSave).
-     *  PEANUTS-JOY: for every game on this GPU, the locked settings' keys join them (protectedKeys), so a user line cannot override a locked line. */
+    /** Environment keys only the launcher sets: a line of env.txt, env-<id>.txt or the game's own lines that names one is refused (DM_SAVE: see allowSave) */
     static final java.util.Set<String> PROTECTED = new java.util.HashSet<>(java.util.Arrays.asList("DM_SAVE", "DM_ROMFS", "DM_TEMP", "DM_ROOT", "DM_AOC_DIR", "DM_GUEST_VULKAN", "HOME"));   // PEANUTS: DM_GUEST_VULKAN is profile-selected.
-    /** The keys a line must not name for this game: PROTECTED, plus the locked settings' keys for every game on this GPU (JoyLock). Readiness.gameEnv
-     *  keeps PROTECTED alone: it strips keys from the whole environment, launcher lines included, and the launcher's own locked lines must stay. */
-    static java.util.Set<String> protectedKeys(android.content.Context c, String id) {
-        if (!JoyLock.locked(c, id)) return PROTECTED;
-        java.util.Set<String> out = new java.util.HashSet<>(PROTECTED);
-        out.addAll(JoyLock.lockedEnvKeys());
-        return out;
-    }
     private final List<String> refused = new ArrayList<>();
     private String testSave;   // DM_SAVE from env-<id>.txt in the test app: a test run's own save folder (a copied seed), never the user's
 
@@ -1402,7 +1393,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             String k = kv.substring(0, kv.indexOf('=')).trim();
             if (k.equals("DM_SAVE") && allowSave) { testSave = kv.substring(kv.indexOf('=') + 1).trim(); continue; }   // taken as the save folder (locked, recovered) below
             if (PROTECTED.contains(k)) { refused.add(k + " (" + from + ")"); continue; }
-            if (JoyLock.locked(this, titleId()) && JoyLock.lockedEnvKeys().contains(k)) { refused.add(k + " (" + from + ", locked in this build)"); continue; }   // PEANUTS-JOY
             out.add(kv);
         }
         return out;

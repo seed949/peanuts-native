@@ -52,10 +52,10 @@ final class Prefs {
     static void rumbleDefault(Context c, boolean on) { of(c).edit().putBoolean("rumble", on).commit(); }
     static boolean rumble(Context c, String titleId) { return of(c).getBoolean(gameKey("rumble", titleId), rumble(c)); }
     static void rumble(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("rumble", titleId), on).commit(); }
-    /** Use fast cores (Native.pinThreads): the main screen's default (off: not measured yet, and it may work against the ADPF hint session of vka_perf.c), then each game's own */
-    static boolean pinThreads(Context c) { if (JoyLock.locked(c, null)) return true; return of(c).getBoolean("pin_threads", false); }
+    /** Use fast cores (Native.pinThreads): the main screen's default (on for this build, the player's choice; not measured yet, and it may work against the ADPF hint session of vka_perf.c), then each game's own */
+    static boolean pinThreads(Context c) { return of(c).getBoolean("pin_threads", true); }
     static void pinThreadsDefault(Context c, boolean on) { of(c).edit().putBoolean("pin_threads", on).commit(); }
-    static boolean pinThreads(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return true; return of(c).getBoolean(gameKey("pin_threads", titleId), pinThreads(c)); }
+    static boolean pinThreads(Context c, String titleId) { return of(c).getBoolean(gameKey("pin_threads", titleId), pinThreads(c)); }
     static void pinThreads(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("pin_threads", titleId), on).commit(); }
     // PEANUTS begin: Xbox button label swap removed (owner 2026-11-26). Peanuts' Button mapping already maps face buttons by label (PEANUTS_PAD_MAP), which wins
     // over the swap's A/B, and its label redraw (DM_XBOX_LABELS) then drew the prompts wrong; DM_XBOX_LABELS / DM_PAD_LABELLED stay as Advanced switches. Once, at the
@@ -217,7 +217,6 @@ final class Prefs {
     /** A limited game's cap as saved, without capOf (which turns 45 and 40 into 30 for the other games): its own, else its profile's fps_limit, else the main screen's default, as one of PACE_CAPS */
     static int paceCap(Context c, String titleId) {
         migrateFpsCap(c, titleId);
-        if (JoyLock.locked(c, titleId)) return 30;   // PEANUTS-JOY: the frame rate cap is locked at 30 for every game on this GPU
         int pl = profileLimit(titleId);
         Integer r = recCap(c, titleId);   // the recommended limit comes before the profile's and the main screen's (Recommend.effective)
         Profile p = Profile.of(titleId);
@@ -501,15 +500,14 @@ final class Prefs {
         for (int k : FPS_CAPS) if (k > 0 && k <= v && k > best) best = k;
         return best;
     }
-    static int fpsCap(Context c) { if (JoyLock.locked(c, null)) return 30; return capOf(of(c).getInt("fps_cap", 60)); }
+    static int fpsCap(Context c) { return capOf(of(c).getInt("fps_cap", 30)); }
     static void fpsCap(Context c, int v) { of(c).edit().putInt("fps_cap", v).commit(); }
     /** The game's cap: its own (set in its Game settings or its in-game panel), else the recommended one, else the default */
-    // PEANUTS: without the player's own cap or a recommended one, a profile's fps_target beats the main screen's default 60 (-1: passed as nothing, the host starts at the
+    // PEANUTS: without the player's own cap or a recommended one, a profile's fps_target beats the built-in default of 60 (FrameRateCaps.targetDefault) (-1: passed as nothing, the host starts at the
     // profile's target; EA SPORTS FC 27's 30, fps cap audit B3); a main screen cap the player set still applies. A stored cap the game's list does not offer reads as the
     // nearest one it does (FrameRateCaps.targetCap: 45 and 40 stay where the engine rows hold them)
     static int fpsCap(Context c, String titleId) {
         migrateFpsCap(c, titleId);
-        if (JoyLock.locked(c, titleId)) return 30;   // PEANUTS-JOY: the frame rate cap is locked at 30 for every game on this GPU
         Integer r = limited(titleId) ? null : recCap(c, titleId);
         int dflt = FrameRateCaps.targetDefault(Profile.of(titleId), of(c).contains("fps_cap") ? fpsCap(c) : null);
         int v = of(c).getInt(gameKey("fps_cap", titleId), r != null ? r : dflt);
@@ -587,24 +585,21 @@ final class Prefs {
         cheatsOn(c, titleId, s);
     }
     /** Game settings › Instanced draws (DM_VK_INSTANCE): runs of draws that repeat one mesh drawn as one instanced draw. Off by default (a GPU loss on Adreno 830 with Turnip, open) */
-    static boolean instancedDraws(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return false; return of(c).getBoolean(gameKey("vk_instance", titleId), false); }
+    static boolean instancedDraws(Context c, String titleId) { return of(c).getBoolean(gameKey("vk_instance", titleId), false); }
     static void instancedDraws(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("vk_instance", titleId), on).commit(); }
     /** Game settings › Background pipelines (DM_VK_PSO_ASYNC): a pipeline the cache doesn't have yet is made on two background threads instead of on the frame,
      *  so a cold cache gives a short pop-in instead of a freeze (Bananza's heaviest area with an empty cache: worst frame 8.1 s → 3.7 s). On by default */
-    static boolean psoAsync(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return true; return of(c).getBoolean(gameKey("vk_pso_async", titleId), Recommend.bool(rec(c, titleId, Recommend.PSO_ASYNC), true)); }
+    static boolean psoAsync(Context c, String titleId) { return of(c).getBoolean(gameKey("vk_pso_async", titleId), Recommend.bool(rec(c, titleId, Recommend.PSO_ASYNC), true)); }   // PEANUTS(upstream-candidate)
     static void psoAsync(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("vk_pso_async", titleId), on).commit(); }
     /**
-     * RAM saver (per game, off by default; from Anka Native, NOTICE.md): DM_MEM_FILEBACK=1 with DM_MEM_FILEBACK_KINDS=shader,texture for the host (shader-code pools are
+     * RAM saver (per game, on by default for this build, the player's choice; from Anka Native, NOTICE.md): DM_MEM_FILEBACK=1 with DM_MEM_FILEBACK_KINDS=shader,texture for the host (shader-code pools are
      * file-backed for every game by default; this adds the texture kind), so the game's large write-once texture pools live in a file in the app's cache folder instead of anonymous memory: clean file pages the kernel drops instead of compressing them into
-     * zram. For phones short of RAM with free storage; it writes the pools' data to storage at each area load. NOT locked on for this build: the texture kind costs
-     * fps in Lumiose City on this phone (measured 20 fps against the official app's 25 fps in Z-A at the same settings), because Lumiose streams textures constantly and
-     * file-backing them adds flash writeback and page-fault latency on the frame path. The engine's own shader-only fileback still applies (shader pools are
-     * file-backed by default on phones with less than 9 GiB of RAM), so only the texture kind is off. Lines in env.txt or the game's own lines win
+     * zram. For phones short of RAM with free storage; it writes the pools' data to storage at each area load. Changeable: the player can turn it off. Lines in env.txt or the game's own lines win
      */
-    static boolean ramSaver(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return false; return of(c).getBoolean(gameKey("ram_saver", titleId), false); }
+    static boolean ramSaver(Context c, String titleId) { return of(c).getBoolean(gameKey("ram_saver", titleId), true); }
     static void ramSaver(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("ram_saver", titleId), on).commit(); }
     /** Game settings › Classic render passes (DM_VK_CLASSIC_RP): VkRenderPasses with imageless framebuffers instead of dynamic rendering. Off by default (a GPU loss on Adreno 830 with Turnip, open) */
-    static boolean classicPasses(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return false; return of(c).getBoolean(gameKey("vk_classic_rp", titleId), false); }
+    static boolean classicPasses(Context c, String titleId) { return of(c).getBoolean(gameKey("vk_classic_rp", titleId), false); }
     static void classicPasses(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("vk_classic_rp", titleId), on).commit(); }
 
     /**

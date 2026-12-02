@@ -14,6 +14,8 @@ final class ResScale {
 
     static final String KEY = "res_scale";   // int: the factor in quarters (2 = 0.5x … 8 = 2x); absent: the default (the game's own key: Prefs.gameKey)
     static final int ONE = 4;
+    /** Pokemon Legends: Z-A */
+    private static final String ZA_TITLE_ID = "0100F43008C44000";
     private static final int[] QUARTERS = {2, 3, 4, 5, 6, 8};
     private static final String[] NAMES = {"0.5x", "0.75x", "1x (the game's own)", "1.25x", "1.5x", "2x"};
     private static final String[] SHORT = {"0.5x", "0.75x", "1x", "1.25x", "1.5x", "2x"};
@@ -40,8 +42,26 @@ final class ResScale {
 
     /** The factor a game starts with, in quarters */
     static int quarters(Context c, String id) {
-        JoyLock.seedResScale(c, id);   // PEANUTS-JOY: Z-A's starting value is 0.5x, written once; the player keeps changing it
+        seedZa(c, id);   // Z-A's starting value is 0.75x, written once; the player keeps changing it
         return QUARTERS[index(Prefs.of(c).getInt(Prefs.gameKey(KEY, id), global(c)))];
+    }
+
+    /**
+     * Z-A's starting resolution scale, 0.75x, written once. A deliberate exception to "per-game values in profiles, not code": this is a starting value for the
+     * heaviest game, not a profile value, and the profile has no key for a starting scale. Only when the game has no value of its own, and only once per install
+     * (the marker survives "Reset to defaults", so a reset goes back to the global default instead of re-seeding). The player can change it afterwards; the seed
+     * never runs again. Other games keep their own default. A stored 0.5x from the earlier seed becomes 0.75x once (the old seed's marker is already set, so this
+     * runs once); any other stored value is the player's own choice and is left alone.
+     */
+    private static void seedZa(Context c, String id) {
+        if (!ZA_TITLE_ID.equals(id)) return;
+        String key = Prefs.gameKey(KEY, id), marker = Prefs.gameKey("res_scale_seeded", id);
+        if (Prefs.of(c).getBoolean(marker, false) && Prefs.of(c).getInt(key, -1) == 2) {   // the old 0.5x seed's value: migrate to 0.75x once
+            Prefs.of(c).edit().putInt(key, 3).commit();
+            return;
+        }
+        if (Prefs.of(c).contains(key) || Prefs.of(c).getBoolean(marker, false)) return;
+        Prefs.of(c).edit().putInt(key, 3).putBoolean(marker, true).commit();   // quarters: 3 = 0.75x
     }
 
     static void set(Context c, String id, Integer quarters) {

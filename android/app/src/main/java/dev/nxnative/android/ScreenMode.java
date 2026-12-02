@@ -63,17 +63,16 @@ final class ScreenMode {
     }
 
     /** The default for every game: 0 docked, 1 handheld, -1 each game's own */
-    static int global(Context c) { if (JoyLock.locked(c, null)) return 1; int v = Prefs.of(c).getInt(KEY, -1); return v == 0 || v == 1 ? v : -1; }
+    static int global(Context c) { int v = Prefs.of(c).getInt(KEY, 1); return v == 0 || v == 1 ? v : -1; }
 
     static void global(Context c, int v) {
-        if (v < 0) Prefs.of(c).edit().remove(KEY).commit();
+        if (v < 0) Prefs.of(c).edit().putInt(KEY, -1).commit();   // "Each game's own" is stored, not removed: the default is Handheld now
         else Prefs.of(c).edit().putInt(KEY, v).commit();
     }
 
     static boolean own(Context c, String id) { return Prefs.of(c).contains(Prefs.gameKey(KEY, id)); }
 
     static int mode(Context c, String id) {
-        if (JoyLock.locked(c, id)) return 1;   // PEANUTS-JOY: Handheld is locked for every game on this GPU
         int g = global(c);
         return Prefs.of(c).getInt(Prefs.gameKey(KEY, id), g < 0 ? ownMode(c, id) : g) == 1 ? 1 : 0;   // PEANUTS: ownMode (12 GB or less)
     }
@@ -95,8 +94,6 @@ final class ScreenMode {
     /** The game's row in Picture, or null for a game without one */
     static Ui.Setting row(MainActivity a, Game g, Runnable done) {
         String id = g.titleId, fx = fixed(id);
-        if (JoyLock.locked(a, id)) return new Ui.Setting(a, "📺", "Console mode", null).value("Handheld (" + JoyLock.note() + ")")
-                .note("Handheld draws up to 720p, lighter on the GPU. " + JoyLock.note() + " for every game on this phone.");
         if (fx != null && fx.isEmpty()) return null;
         if (fx != null) return new Ui.Setting(a, "📺", "Console mode", null).value(fx);
         Ui.Setting s = new Ui.Setting(a, "📺", "Console mode", v -> {
@@ -113,8 +110,6 @@ final class ScreenMode {
 
     /** Settings › Performance and picture */
     static Ui.Setting defaultRow(MainActivity a) {
-        if (JoyLock.locked(a, null))   // PEANUTS-JOY: Handheld is locked for every game on this phone
-            return new Ui.Setting(a, "📺", "Console mode", null).value("Handheld (" + JoyLock.note() + ")");
         Ui.Setting[] s = new Ui.Setting[1];
         s[0] = new Ui.Setting(a, "📺", "Console mode", v -> new PadFocus.Builder(a).setTitle("Console mode")
                 .setSingleChoiceItems(new String[] {"Each game's own", NAMES[0], NAMES[1]}, global(a) + 1, (d, w) -> {
