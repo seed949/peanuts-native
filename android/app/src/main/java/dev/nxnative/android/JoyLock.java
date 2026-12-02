@@ -1,6 +1,7 @@
 package dev.nxnative.android;
 
 import android.content.Context;
+import android.os.Build;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,11 +17,15 @@ import java.util.Set;
  *
  * The locks live in the getters (Prefs, ScreenMode, GameUpscaler, Lsfg), never in the stored values, so "Reset to defaults" stays safe: it only removes
  * stored values, and the getters still return the locked ones for this phone. They apply to every game (and to the global Settings screen, where the
- * title is null) when this GPU is detected. The detection reads, in order: the phone's own driver's facts (gpu.device 0x7010000, the raw
+ * title is null) when this GPU is detected. The detection reads, in order: the phone's chipset (a Snapdragon 7s Gen 2, SM7435: the Adreno 710 GPU this
+ * build is tuned for, on any phone that has it — the G67 Power's model string is belt-and-braces for this phone); the phone's own driver's facts
+ * (gpu.device 0x7010000, the raw
  * VkPhysicalDeviceProperties.deviceID: dm/gfx/vk_android/vka_readiness.c); any installed driver's stored readiness answer — the physical GPU is the same
  * whichever driver ran the check, so a Turnip user's answer identifies the hardware too; and, before any check has run, the launcher-start GLES probe's
  * renderer name ("Adreno 710"). The GLES stand-in facts alone cannot identify the GPU: they carry gpu.vendor but no gpu.device, which is why the locks
- * used to wait for a readiness check on the phone's own driver — a check a Turnip user never runs, so the locks never engaged. The one exception is
+ * used to wait for a readiness check on the phone's own driver — a check a Turnip user never runs, so the locks never engaged. The chipset check is the
+ * fallback for a fresh install: there are no stored facts yet, and when the GLES probe cannot run (no EGL context yet, or the renderer is not
+ * reported) it is the only signal that names the hardware. The one exception is
  * the resolution scale's 0.5x starting value, which stays Z-A-only (seedResScale): lighter games start at their own default.
  */
 final class JoyLock {
@@ -35,15 +40,28 @@ final class JoyLock {
     static final String GPU_NAME = "Adreno 710";
 
     /** Whether the locked settings apply here: every game on this GPU. A null titleId is the global Settings screen: the locks hold there too. The GPU
-     *  is detected however it was found: the system driver's facts, any installed driver's stored readiness answer, or the GLES renderer name from the
-     *  launcher-start probe (null until the probe completes, so the global Settings page rebuilds when it does). */
+     *  is detected however it was found: the phone's chipset (a Snapdragon 7s Gen 2), the system driver's facts, any installed driver's stored readiness
+     *  answer, or the GLES renderer name from the launcher-start probe (null until the probe completes, so the global Settings page rebuilds when it does). */
     static boolean locked(Context c, String titleId) {
+        if (is7sGen2()) return true;
         if (isAdreno710(Prefs.facts(c, Recommend.SYSTEM))) return true;
         for (GpuDriver.Info i : GpuDriver.installed(c)) {
             if (isAdreno710(Prefs.facts(c, i.dir.getName()))) return true;
         }
         String name = GpuGl.name();
         return name != null && GPU_NAME.equalsIgnoreCase(name);
+    }
+
+    /** Whether this phone has the Snapdragon 7s Gen 2 (SM7435) this build is tuned for — the Adreno 710 GPU — on any phone that has it, not just the
+     *  G67 Power. The SoC model names the chipset ("SM7435" or "Snapdragon 7s Gen 2"); the G67 Power's model string is belt-and-braces for this
+     *  phone in case the SoC model is not reported. */
+    private static boolean is7sGen2() {
+        return contains(Build.SOC_MODEL, "sm7435") || contains(Build.SOC_MODEL, "7s gen 2")
+                || contains(Build.MODEL, "g67 power") || contains(Build.DEVICE, "g67 power") || contains(Build.PRODUCT, "g67 power");
+    }
+
+    private static boolean contains(String s, String needle) {
+        return s != null && s.toLowerCase(java.util.Locale.ROOT).contains(needle);
     }
 
     /** Whether these facts name this GPU: the raw Vulkan device and vendor IDs */
