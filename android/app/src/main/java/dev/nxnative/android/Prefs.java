@@ -596,9 +596,12 @@ final class Prefs {
     /**
      * RAM saver (per game, off by default; from Anka Native, NOTICE.md): DM_MEM_FILEBACK=1 with DM_MEM_FILEBACK_KINDS=shader,texture for the host (shader-code pools are
      * file-backed for every game by default; this adds the texture kind), so the game's large write-once texture pools live in a file in the app's cache folder instead of anonymous memory: clean file pages the kernel drops instead of compressing them into
-     * zram. For phones short of RAM with free storage; it writes the pools' data to storage at each area load. Lines in env.txt or the game's own lines win
+     * zram. For phones short of RAM with free storage; it writes the pools' data to storage at each area load. NOT locked on for this build: the texture kind costs
+     * fps in Lumiose City on this phone (measured 20 fps against the official app's 25 fps in Z-A at the same settings), because Lumiose streams textures constantly and
+     * file-backing them adds flash writeback and page-fault latency on the frame path. The engine's own shader-only fileback still applies (shader pools are
+     * file-backed by default on phones with less than 9 GiB of RAM), so only the texture kind is off. Lines in env.txt or the game's own lines win
      */
-    static boolean ramSaver(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return true; return of(c).getBoolean(gameKey("ram_saver", titleId), false); }
+    static boolean ramSaver(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return false; return of(c).getBoolean(gameKey("ram_saver", titleId), false); }
     static void ramSaver(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("ram_saver", titleId), on).commit(); }
     /** Game settings › Classic render passes (DM_VK_CLASSIC_RP): VkRenderPasses with imageless framebuffers instead of dynamic rendering. Off by default (a GPU loss on Adreno 830 with Turnip, open) */
     static boolean classicPasses(Context c, String titleId) { if (JoyLock.locked(c, titleId)) return false; return of(c).getBoolean(gameKey("vk_classic_rp", titleId), false); }
