@@ -18,7 +18,7 @@ public final class FrontendEntry {
     /** The entry's extension: no real file format uses it */
     public static final String EXT = ".nutshell";
     /** The first line's start: then a space and the application ID of the app that wrote the file */
-    static final String MARK = "Peanuts Native";
+    static final String MARK = "Joy Native";
     /** The most an entry's text can be: anything larger is not one */
     static final int MAX_BYTES = 512;
 

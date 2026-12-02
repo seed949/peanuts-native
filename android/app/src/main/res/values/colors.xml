@@ -12,7 +12,7 @@
     <color name="bn_banana_deep">#FFD81B60</color>
     <color name="bn_on_banana">#FF33101F</color>     <!-- text on pink (both modes) -->
     <color name="bn_text">#FF33222A</color>
-    <color name="bn_text_2">#FF8A6D7E</color>
+    <color name="bn_text_2">#FF7C6271</color>       <!-- secondary text: dark enough for 4.5 : 1 on blush white (peanuts/tests/test_themes.py) -->
     <color name="bn_accent">#FFC2185B</color>        <!-- check boxes, switches, dialog buttons: a deep pink that reads on blush -->
     <color name="bn_leaf">#FFAD1457</color>
     <color name="bn_on_leaf">#FFFFF2F5</color>
