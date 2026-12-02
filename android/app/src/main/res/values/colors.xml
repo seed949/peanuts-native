@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The icon's background (deep plum) behind the peanut -->
-    <color name="ic_launcher_background">#FF7A1F3D</color>
+    <!-- The icon's background (blush white) behind the Joy Native logo -->
+    <color name="ic_launcher_background">#FFFFF2F5</color>
 
-    <!-- The launcher's palette (Ui.java, themes.xml): rose pink, blush, plum and the icon's deep plum. values-night has the dark set -->
+    <!-- The launcher's palette (Ui.java, themes.xml): rose pink on blush white. values-night has the dark set -->
     <color name="bn_bg">#FFFFF2F5</color>            <!-- the screen: blush white -->
     <color name="bn_card">#FFFFFBFC</color>          <!-- cards and dialogs -->
     <color name="bn_card_stroke">#FFF3C6D8</color>
