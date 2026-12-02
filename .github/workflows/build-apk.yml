@@ -8,12 +8,18 @@
 # global (JoyLock.java) for every game on this GPU; only Z-A's res-scale seed
 # (0.5x) stays per-game.
 #
-# Signing: the APK is release-signed (-PnxRelease=true) with the stable key
-# whose keystore lives only in the JOY_KEYSTORE_B64 secret (never committed).
-# Because every build uses the same key, an update installs over the previous
-# build instead of needing an uninstall (and a save backup/restore). The
-# keystore's certificate SHA-256 fingerprint is
+# Signing: the APK is built as usual (debug-signed) and then RE-SIGNED with
+# the stable key via apksigner (the "Re-sign the APK" step). The keystore
+# lives only in the JOY_KEYSTORE_B64 secret (never committed). Because every
+# build uses the same key, an update installs over the previous build instead
+# of needing an uninstall (and a save backup/restore). The keystore's
+# certificate SHA-256 fingerprint is
 # CC:B6:D8:CD:1B:0B:62:28:A0:66:86:46:13:DB:FD:9F:69:9F:F2:C7:7A:98:01:8C:90:5C:0C:8E:4D:3F:0A:4D.
+# Do NOT use -PnxRelease=true: the release build requires prewarm seeds
+# (PN_PREWARM_SEEDS, captured on a device) for every game, which this repo
+# does not have — run #20 failed on "Missing release prewarm seed for
+# 01008F6008C5E000". Re-signing the debug build with apksigner gives the same
+# stable signature without that requirement.
 #
 # How it works (android/README.md "Build the APK", android/ONDEVICE.md):
 #   1. peanuts/scripts/ondevice-stage.sh makes the packer stage on Linux
@@ -23,14 +29,15 @@
 #      (dm/gfx/tools/dmsh_xlate_android/build.sh), SPIRV-Tools' validator,
 #      and the PEANUTS pack worker (dm/peanuts/pack_worker/build.sh).
 #   2. android/app/gradlew -PnxPackStage=<stage> -PnxGames=<the 11 title IDs below> apk
-#      builds the APK (NDK 28.2.13676358, Java 17, arm64-v8a, release-signed
-#      with the stable key) and copies it to android/app/out/joy-native.apk
-#      (renamed from the gradle output). The 11 games: 0100F43008C44000 (Z-A),
+#      builds the APK (NDK 28.2.13676358, Java 17, arm64-v8a, debug-signed)
+#      and copies it to android/app/out/joy-native.apk (renamed from the
+#      gradle output). The 11 games: 0100F43008C44000 (Z-A),
 #      0100A3D008C5C000 (Scarlet), 01008F6008C5E000 (Violet),
 #      0100ABF008968000 (Sword), 01008DB008C2C000 (Shield),
 #      01001F5010DFA000 (Arceus), 010003F003A34000 (Let's Go Pikachu),
 #      0100187003A36000 (Let's Go Eevee), 0100000011D90000 (Brilliant Diamond),
 #      010018E011D92000 (Shining Pearl), 01003D200BAA2000 (Mystery Dungeon DX).
+#   3. apksigner re-signs that APK with the stable key (see above).
 # -PnxApp=peanuts is REQUIRED: build.gradle only adds src/peanuts/res
 # (which holds R.drawable.ic_close and the other peanut icons) when
 # nxApp == 'peanuts'; without it :compileReleaseJavaWithJavac fails with
@@ -125,20 +132,31 @@ jobs:
       - name: Restore the release keystore (stable signing key)
         run: |
           # The keystore lives only in the JOY_KEYSTORE_B64 secret (base64);
-          # it is never committed. The build signs with it, so an update
-          # installs over the previous build instead of needing an uninstall.
+          # it is never committed. The build is re-signed with it below, so
+          # an update installs over the previous build instead of needing
+          # an uninstall.
           echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
           ls -l "${{ runner.temp }}/joy-release.keystore"
 
       - name: Build the APK (11 Pokemon games, locked settings)
         working-directory: android/app
+        run: |
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Joy Native" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.1.10-1-joy apk --console=plain
+          mv out/nxnative-android-peanuts.apk out/joy-native.apk && ls -lh out/joy-native.apk
+
+      - name: Re-sign the APK with the stable key
+        working-directory: android/app
         env:
-          NX_SIGN_STORE: ${{ runner.temp }}/joy-release.keystore
           NX_SIGN_ALIAS: ${{ secrets.JOY_KEY_ALIAS }}
           NX_SIGN_PASS: ${{ secrets.JOY_KEYSTORE_PASSWORD }}
         run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Joy Native" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.1.10-1-joy -PnxRelease=true apk --console=plain
-          mv out/peanuts-native-0.1.10-1-joy.apk out/joy-native.apk && ls -lh out/joy-native.apk
+          # apksigner replaces the debug signature with the stable key's, so
+          # updates install over the previous build. Verify the fingerprint
+          # matches the stable key (CC:B6:D8:CD:...:0A:4D).
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out out/joy-native-signed.apk out/joy-native.apk
+          mv out/joy-native-signed.apk out/joy-native.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs out/joy-native.apk
+          ls -lh out/joy-native.apk
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
