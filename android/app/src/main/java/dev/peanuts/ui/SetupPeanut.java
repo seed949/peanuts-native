@@ -16,11 +16,11 @@ import dev.nxnative.android.R;
 import dev.peanuts.setup.SetupSteps;
 
 /**
- * The first-run setup's Joy Native logo: one view for the whole setup (SetupPage keeps it), swinging gently as each step is done (SetupSteps.crack),
- * the seam running on from where it stands ({@link #to}). At the end the seam runs through and the setup waits out the same clock ({@link #endLeft})
- * before Home shows the games. The logo itself stays whole: the crack and the falling halves belonged to the peanut this replaces, so the seam's
- * progress now only paces the swing and the wait. A step done is felt (a click), the opening too. Under reduced motion, or with the system's animations
- * off, it is drawn as it stands. The view is larger than its round tile ({@link #ROOM}): the swing is not cut at the tile's edge.
+ * The first-run setup's Joy Native logo: one view for the whole setup (SetupPage keeps it). The logo stands still while each step is done — the seam
+ * ({@link #to}) only paces the wait — and swings once at the end (the swing runs on the seam's clock, {@link #at}), after which the setup waits out
+ * the same clock ({@link #endLeft}) before Home shows the games. The logo itself stays whole: the crack and the falling halves belonged to the peanut
+ * this replaces. A step done is felt (a click), the opening too. Under reduced motion, or with the system's animations off, it is drawn as it stands.
+ * The view is larger than its round tile ({@link #ROOM}): the swing is not cut at the tile's edge.
  */
 final class SetupPeanut extends View {
     /** The view's side over the tile's: room for the logo's swing */
@@ -34,7 +34,7 @@ final class SetupPeanut extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private float target;
     private boolean open;
-    private float crackT, swing, deg, shellDrop, dropTop, dropBottom;   // the seam's progress and the end's clock only: the logo stays whole, nothing falls
+    private float crackT, swing, deg;   // the seam's progress and the end's swing only: the logo stays whole, nothing falls
     private int disc;   // the tile's size in pixels: the logo fills it (0: the view's own size over ROOM)
     private ValueAnimator anim;
 
@@ -135,18 +135,13 @@ final class SetupPeanut extends View {
 
     /** The end's picture at ms after its start */
     private void at(float ms) {
-        if (!moves()) { crackT = 1; swing = 1; deg = 24.5f; shellDrop = dropTop = dropBottom = 0; invalidate(); return; }   // as it stands: the seam through, the logo swung
+        if (!moves()) { crackT = 1; swing = 1; deg = 24.5f; invalidate(); return; }   // as it stands: the seam through, the logo swung
         float seam = SEAM_MS * (1 - endFrom);
         float t0 = ms - DELAY_MS;
         crackT = seam <= 0 ? 1 : Math.min(1f, Math.max(endFrom, endFrom + (1 - endFrom) * t0 / seam));
         float t = Math.min(1f, Math.max(0f, (t0 - seam) / SWING_MS));
         swing = 1f - (1f - t) * (1f - t) * (1f - t);
         deg = 24.5f * swing;
-        float shells = t0 - seam - SWING_MS - REST_MS;   // the shells' fall, kept for the timing only
-        shellDrop = Math.min(1f, Math.max(0f, shells / SHELL_FALL_MS));
-        float fall = shells - KERNELS_LATER_MS;   // the kernels' fall, a moment after, kept for the timing only
-        dropBottom = Math.min(1f, Math.max(0f, fall / FALL_MS));
-        dropTop = Math.min(1f, Math.max(0f, (fall - TOP_LATER_MS) / FALL_MS));
         invalidate();
     }
 

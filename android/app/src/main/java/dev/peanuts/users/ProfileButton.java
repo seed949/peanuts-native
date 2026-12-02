@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
@@ -163,7 +164,7 @@ public final class ProfileButton {
     }
 
     /**
-     * The switch: the user games start with is u now; over the whole window the app's peanut cracks open with "Switching to <name>" under it for a moment
+     * The switch: the user games start with is u now; over the whole window the Joy Native logo shows with "Switching to <name>" under it for a moment
      * (about 1.8 s), then it fades and Home shows the new user at its top right. Touches wait meanwhile
      */
     private static void switchTo(Activity a, UsersPort.User u, LinearLayout anchor, Runnable openSettings) {
@@ -177,7 +178,12 @@ public final class ProfileButton {
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
-        mid.addView(new dev.peanuts.ui.CrackingPeanut(a), new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
+        ImageView logo = new ImageView(a);   // the Joy Native logo, as on the loading covers, not the cracking peanut
+        logo.setImageResource(R.drawable.ic_peanut_joy);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        logo.setBackground(PUi.round(PUi.col(a, R.color.bn_card), PUi.dp(a, 180) / 2f, PUi.col(a, R.color.bn_banana_deep), PUi.dp(a, 3)));
+        mid.addView(logo, new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
         TextView t = PUi.text(a, "Switching to " + u.name, 20, R.color.bn_text, 700);
         t.setPadding(0, PUi.dp(a, 12), 0, 0);
         mid.addView(t, PUi.wrap());

@@ -78,7 +78,7 @@ public final class FrontendEntry {
 
     /**
      * The title ID an entry's text names, upper case. appId: only the text of the app with this ID counts (a sync changes only its own files), null: any
-     * Peanuts Native app's (a launch: the app checks the title against its own list anyway). null when the text is not an entry's
+     * Joy Native app's (a launch: the app checks the title against its own list anyway). null when the text is not an entry's
      */
     public static String titleIdOfText(String text, String appId) {
         if (text == null || text.length() > MAX_BYTES) return null;
