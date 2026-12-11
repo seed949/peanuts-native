@@ -1,7 +1,8 @@
 package dev.nxnative.android;
 // PEANUTS: new file. Resolution scale: the size the game's picture is drawn at, as a factor of the size the game itself asks for, for every game (the host's
 // DM_RES_SCALE, dm/gfx/vk_android/vka_resscale.inc: the game's render targets are made larger or smaller without the game knowing). A default in Settings › Game
-// defaults and a row in each game's Picture settings, from the next start. It lives in this package because Ui.Setting, Prefs.of and Profile are
+// defaults and a row in each game's Picture settings, from the next start. Not offered for a game with a render_cfg profile row: it has its own Resolution and
+// Upscaling quality, and its upscaler works in the sizes the game made its targets at. It lives in this package because Ui.Setting, Prefs.of and Profile are
 // package-private; the hooks are one line each (Prefs.GAME_SETTINGS, GameActivity.settingsEnv, GameSettings' Picture, MainActivity's Settings, the card Performance and picture), as ScreenMode's.
 
 import android.content.Context;
@@ -13,6 +14,8 @@ final class ResScale {
 
     static final String KEY = "res_scale";   // int: the factor in quarters (2 = 0.5x … 8 = 2x); absent: the default (the game's own key: Prefs.gameKey)
     static final int ONE = 4;
+    /** Pokemon Legends: Z-A */
+    private static final String ZA_TITLE_ID = "0100F43008C44000";
     private static final int[] QUARTERS = {2, 3, 4, 5, 6, 8};
     private static final String[] NAMES = {"0.5x", "0.75x", "1x (the game's own)", "1.25x", "1.5x", "2x"};
     private static final String[] SHORT = {"0.5x", "0.75x", "1x", "1.25x", "1.5x", "2x"};
@@ -23,6 +26,9 @@ final class ResScale {
         for (int i = 0; i < QUARTERS.length; i++) if (QUARTERS[i] == quarters) return i;
         return 2;   // anything else stored: 1x
     }
+
+    /** A game without the row: its profile has a render_cfg row (its own Resolution and Upscaling quality) */
+    static boolean hidden(String id) { Profile p = Profile.of(id); return p != null && p.renderCfg(); }
 
     /** The default for every game, in quarters (1x when nothing is chosen) */
     static int global(Context c) { return QUARTERS[index(Prefs.of(c).getInt(KEY, ONE))]; }
@@ -35,27 +41,50 @@ final class ResScale {
     static boolean own(Context c, String id) { return Prefs.of(c).contains(Prefs.gameKey(KEY, id)); }
 
     /** The factor a game starts with, in quarters */
-    static int quarters(Context c, String id) { return QUARTERS[index(Prefs.of(c).getInt(Prefs.gameKey(KEY, id), global(c)))]; }
+    static int quarters(Context c, String id) {
+        seedZa(c, id);   // Z-A's starting value is 0.75x, written once; the player keeps changing it
+        return QUARTERS[index(Prefs.of(c).getInt(Prefs.gameKey(KEY, id), global(c)))];
+    }
+
+    /**
+     * Z-A's starting resolution scale, 0.75x, written once. A deliberate exception to "per-game values in profiles, not code": this is a starting value for the
+     * heaviest game, not a profile value, and the profile has no key for a starting scale. Only when the game has no value of its own, and only once per install
+     * (the marker survives "Reset to defaults", so a reset goes back to the global default instead of re-seeding). The player can change it afterwards; the seed
+     * never runs again. Other games keep their own default. A stored 0.5x from the earlier seed becomes 0.75x once (the old seed's marker is already set, so this
+     * runs once); any other stored value is the player's own choice and is left alone.
+     */
+    private static void seedZa(Context c, String id) {
+        if (!ZA_TITLE_ID.equals(id)) return;
+        String key = Prefs.gameKey(KEY, id), marker = Prefs.gameKey("res_scale_seeded", id);
+        if (Prefs.of(c).getBoolean(marker, false) && Prefs.of(c).getInt(key, -1) == 2) {   // the old 0.5x seed's value: migrate to 0.75x once
+            Prefs.of(c).edit().putInt(key, 3).commit();
+            return;
+        }
+        if (Prefs.of(c).contains(key) || Prefs.of(c).getBoolean(marker, false)) return;
+        Prefs.of(c).edit().putInt(key, 3).putBoolean(marker, true).commit();   // quarters: 3 = 0.75x
+    }
 
     static void set(Context c, String id, Integer quarters) {
         if (quarters == null) Prefs.of(c).edit().remove(Prefs.gameKey(KEY, id)).commit();
         else Prefs.of(c).edit().putInt(Prefs.gameKey(KEY, id), quarters).commit();
     }
 
-    /** The host's line: none at 1x */
+    /** The host's line: none at 1x, nor for a game without the row */
     static void env(Context c, String id, List<String> env) {
+        if (hidden(id)) return;
         int q = quarters(c, id);
         if (q != ONE) env.add("DM_RES_SCALE=" + VALUE[index(q)]);
     }
 
-    /** The game's row in Picture */
+    /** The game's row in Picture, or null for a game without one */
     static Ui.Setting row(MainActivity a, Game g, Runnable done) {
         String id = g.titleId;
+        if (hidden(id)) return null;
         Ui.Setting s = new Ui.Setting(a, "🔍", "Resolution scale", v -> {
             String[] labels = new String[NAMES.length + 1];
             labels[0] = "Default (Settings: " + SHORT[index(global(a))] + ")";
             System.arraycopy(NAMES, 0, labels, 1, NAMES.length);
-            new dev.peanuts.ui.Sheet(a).setTitle("Resolution scale \u00b7 " + g.name).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
+            new PadFocus.Builder(a).setTitle("Resolution scale · " + g.name).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : QUARTERS[w - 1]);
                 x.dismiss();
                 done.run();
@@ -67,7 +96,7 @@ final class ResScale {
     /** Settings › Performance and picture */
     static Ui.Setting defaultRow(MainActivity a) {
         Ui.Setting[] s = new Ui.Setting[1];
-        s[0] = new Ui.Setting(a, "🔍", "Resolution scale", v -> new dev.peanuts.ui.Sheet(a).setTitle("Resolution scale")
+        s[0] = new Ui.Setting(a, "🔍", "Resolution scale", v -> new PadFocus.Builder(a).setTitle("Resolution scale")
                 .setSingleChoiceItems(NAMES, index(global(a)), (d, w) -> {
                     global(a, QUARTERS[w]);
                     s[0].value(NAMES[index(global(a))]);
