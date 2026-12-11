@@ -18,7 +18,7 @@ public final class FrontendEntry {
     /** The entry's extension: no real file format uses it */
     public static final String EXT = ".nutshell";
     /** The first line's start: then a space and the application ID of the app that wrote the file */
-    static final String MARK = "Peanuts Native";
+    static final String MARK = "Joy Peanuts";
     /** The most an entry's text can be: anything larger is not one */
     static final int MAX_BYTES = 512;
 
@@ -78,7 +78,7 @@ public final class FrontendEntry {
 
     /**
      * The title ID an entry's text names, upper case. appId: only the text of the app with this ID counts (a sync changes only its own files), null: any
-     * Peanuts Native app's (a launch: the app checks the title against its own list anyway). null when the text is not an entry's
+     * Joy Peanuts app's (a launch: the app checks the title against its own list anyway). null when the text is not an entry's
      */
     public static String titleIdOfText(String text, String appId) {
         if (text == null || text.length() > MAX_BYTES) return null;
