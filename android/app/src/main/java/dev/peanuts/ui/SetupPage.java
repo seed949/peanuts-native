@@ -612,7 +612,11 @@ final class SetupPage {
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
-        mid.addView(new CrackingPeanut(a), new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
+        ImageView logo = new ImageView(a);   // the Joy Peanuts logo, as on the loading covers, not the cracking peanut
+        logo.setImageResource(R.drawable.ic_peanut_joy);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mid.addView(logo, new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
         TextView t = PUi.text(a, "Setting up Joy Peanuts", 20, R.color.bn_text, 700);
         t.setPadding(0, PUi.dp(a, 12), 0, 0);
         mid.addView(t, PUi.wrap());
