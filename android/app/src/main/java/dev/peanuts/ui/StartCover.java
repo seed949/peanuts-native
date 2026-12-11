@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -30,11 +29,11 @@ import dev.peanuts.smooth.SmoothItems;
 
 /**
  * Smooth Experience's start screen (SmoothItems.START_LOG): over the game until its first frame, in place of the log's last lines (GameActivity.tail). The
- * home screen's drifting background, the game's cover and the peanut of PrepareCover on its round card, breathing slowly on the clock of the bottom screen's
+ * home screen's drifting background, the game's cover and the app's peanut logo on its round card, breathing slowly on the clock of the bottom screen's
  * start page (StartView: the same period and easing on SystemClock.uptimeMillis, the same in every process), so the two screens breathe together. Still under
  * reduced motion. At the first frame it fades out and is GONE and taken out of the window: a view over the SurfaceView costs a GPU-bound game frames (Overlay,
  * issue #34). The bottom screen keeps its start page until then (GameScreen.apply, {@link #waiting}). When the start fails ("CRASH sig=" or "FATAL" in the
- * log), the peanut stops and a calm card says so, with Share log and Close.
+ * log), the logo stops and a calm card says so, with Share log and Close.
  * <p>
  * The same screen is Home's layer while a game starts from its cover (LaunchLift): the cover comes out of Home's grid into its place here, by LaunchPose
  * from the time the game was started, and the game's own start screen follows the same pose from the same time (the intent's LaunchLift extras), so the
@@ -188,7 +187,10 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
             ip.rightMargin = out; ip.bottomMargin = out * 2 / 3;
             art.addView(img, ip);
         } else img = null;
-        peanut = new Shell(act);
+        ImageView logo = new ImageView(act);   // PEANUTS-JOY: the same Joy Peanuts logo as the launcher (chibi girl with glasses, holding a Switch), not upstream's Shell
+        logo.setImageResource(R.drawable.ic_peanut_joy);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        peanut = logo;
         peanut.setBackground(PUi.round(PUi.col(act, R.color.bn_card), nut / 2f, PUi.col(act, R.color.bn_banana_deep), PUi.dp(act, 3)));
         peanut.setElevation(PUi.dp(act, 10));
         peanut.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -399,17 +401,4 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         return BitmapFactory.decodeFile(f.getPath(), o);
     }
 
-    /** The app's peanut, closed (PeanutArt, as PrepareCover draws it before its count goes up) */
-    private static final class Shell extends View {
-        private final PeanutArt art = new PeanutArt();
-        Shell(Context c) { super(c); setLayerType(LAYER_TYPE_SOFTWARE, null); }
-        @Override protected void onDraw(Canvas c) {
-            float s = Math.min(getWidth(), getHeight()) / 108f * 1.16f;
-            c.save();
-            c.translate(getWidth() / 2f - 54 * s, getHeight() / 2f - 55 * s);
-            c.scale(s, s);
-            art.draw(c, 0f, 0f, 0f, 255);
-            c.restore();
-        }
-    }
 }
