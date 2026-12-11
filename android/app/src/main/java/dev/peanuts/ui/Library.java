@@ -1532,6 +1532,12 @@ public final class Library {
             note = PUi.add(box, PUi.small(a, "Looking in " + n + (n == 1 ? " folder…" : " folders…")), 8);
         } else if (rows.isEmpty() && pc == null) {
             List<String> dirs = PeanutsPrefs.gameDirs(a);
+            ImageView im = new ImageView(a);   // PEANUTS-JOY: the Joy Peanuts logo over the empty library's line
+            im.setImageResource(R.drawable.ic_peanut_joy);
+            im.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PUi.dp(a, 96), PUi.dp(a, 96));
+            lp.gravity = Gravity.CENTER_HORIZONTAL;
+            PUi.add(box, im, 8, lp);
             note = PUi.add(box, PUi.small(a, (dirs.size() == 1 ? "No games found in " + dirs.get(0) + ". Put NSP, NSZ, XCI, XCZ, .nup files or dump folders there"
                     : "No games found in your " + dirs.size() + " game folders. Put NSP, NSZ, XCI, XCZ, .nup files or dump folders in one of them") + ", then Rescan (Settings › Library)."), 8);
         }
