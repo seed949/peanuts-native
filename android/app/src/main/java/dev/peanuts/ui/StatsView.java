@@ -179,7 +179,7 @@ public final class StatsView extends FrameLayout {
         // the cards, not the page: Paper, Frost and a light custom theme keep light cards on the black page too (they have no dark colours), so they get
         // the theme's ink and the darker group colours (tone) there as well
         dark = Color.luminance(cardBg) < 0.5f;
-        warnYellow = dark ? 0xFFFF9F1A : 0xFFB25E00;
+        warnYellow = dark ? 0xFFFF6FAE : 0xFFD81B60;
         warnRed = dark ? 0xFFFF5A4E : 0xFFC62828;
         good = dark ? 0xFF4CAF50 : 0xFF2E7D32;
         // the app theme's colours (bn_*, Themes), as the launcher's pages: the page its ground (black: black), the cards its cards
