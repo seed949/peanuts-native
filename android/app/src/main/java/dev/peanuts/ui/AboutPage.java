@@ -36,7 +36,7 @@ import dev.nxnative.android.R;
  * library, and why a search found it; a card opens the game's page (GameCatalogPage). With a controller Y goes to the search, ZL and ZR jump by letter,
  * L and R change the filter; on a second screen the game the focus is on is explained.</li>
  * <li>Credits: the makers of the three projects, and up to ten contributors, the rest behind Everyone on GitHub (AboutData).</li>
- * <li>Licenses: what Peanuts Native is built on and what it carries, each opening its page or notice.</li>
+ * <li>Licenses: what Joy Peanuts is built on and what it carries, each opening its page or notice.</li>
  * </ul>
  * The tab, the Games filter and its search are kept while the app runs. Upstream's own About card (its build tag, "Bananas Popped" and list of games) is left out:
  * its three things are here.
@@ -96,7 +96,7 @@ final class AboutPage {
         LinearLayout names = new LinearLayout(a);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(PUi.dp(a, 14), 0, 0, 0);
-        names.addView(PUi.text(a, "Peanuts Native", 24, R.color.bn_text, 800));
+        names.addView(PUi.text(a, "Joy Peanuts", 24, R.color.bn_text, 800));
         String id = dev.nxnative.android.BuildConfig.NX_PEANUTS_ID;
         if (!id.isEmpty()) PUi.add(names, PUi.text(a, id, 15, R.color.bn_text_2, 600), 2);
         top.addView(names, PUi.weight());
