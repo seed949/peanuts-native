@@ -3,17 +3,14 @@ package dev.peanuts.ui;
 import dev.nxnative.android.BananaBackgroundView;
 import dev.nxnative.android.R;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewOutlineProvider;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -26,10 +23,10 @@ import java.util.Locale;
 /**
  * The screen over the game while its shaders are prepared before it starts (GameActivity.prewarmTick: the startup prewarm's pipelines, then the shader
  * parts of the game's programs, vka_pso.c pp_prepare; minutes for a large game, once per GPU driver). The home screen's drifting background, the game's
- * cover with a peanut that cracks open as the count goes up, the game's name, the app's progress strip with the count, and a line saying it happens once.
+ * cover with the app's peanut logo over its lower right corner, the game's name, the app's progress strip with the count, and a line saying it happens once.
  */
 public final class PrepareCover extends FrameLayout {
-    private final Peanut peanut;
+    private final ImageView peanut;
     private final ProgressBar bar;
     private final TextView count;
     private final BananaBackgroundView back;
@@ -67,7 +64,10 @@ public final class PrepareCover extends FrameLayout {
             ip.rightMargin = out; ip.bottomMargin = out * 2 / 3;
             art.addView(img, ip);
         }
-        peanut = new Peanut(a);
+        peanut = new ImageView(a);   // PEANUTS-JOY: the same peanut logo as the launcher (glasses, holding a Switch), not the cracking peanut
+        peanut.setImageResource(R.drawable.ic_peanut_joy);
+        peanut.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        peanut.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         // on a round card of its own, so it reads on any cover
         peanut.setBackground(PUi.round(PUi.col(a, R.color.bn_card), nut / 2f, PUi.col(a, R.color.bn_banana_deep), PUi.dp(a, 3)));
         peanut.setElevation(PUi.dp(a, 10));
@@ -132,7 +132,6 @@ public final class PrepareCover extends FrameLayout {
         bar.setMax(total);
         bar.setProgress(done);
         count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));
-        peanut.open(done / (float) total);
     }
 
     @Override protected void onDetachedFromWindow() { back.setRunning(false); super.onDetachedFromWindow(); }
@@ -150,46 +149,4 @@ public final class PrepareCover extends FrameLayout {
         return BitmapFactory.decodeFile(f.getPath(), o);
     }
 
-    /**
-     * The app's peanut (PeanutArt: the shell of res/drawable/ic_banana.xml of the peanuts source set, 108 units across) split along its seam: a crack runs down it
-     * over the first two fifths of the progress, then the halves swing apart about the foot and show the two kernels. It rocks a little all the while, so the
-     * screen is seen to be alive between two counts (still when the system's animations are off).
-     */
-    private static final class Peanut extends View {
-        private final PeanutArt art = new PeanutArt();
-        private float open, shown;   // the progress asked for, and the one drawn (eased towards it)
-        private float rock;
-        private ValueAnimator anim;
-
-        Peanut(Context c) {
-            super(c);
-            setLayerType(LAYER_TYPE_SOFTWARE, null);   // clipPath of the halves, on every device
-        }
-
-        void open(float p) { open = Math.max(0f, Math.min(1f, p)); if (anim == null) { shown = open; invalidate(); } }
-
-        @Override protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            if (!ValueAnimator.areAnimatorsEnabled()) return;
-            anim = ValueAnimator.ofFloat(0f, (float) (2 * Math.PI));
-            anim.setDuration(1600); anim.setRepeatCount(ValueAnimator.INFINITE); anim.setInterpolator(new LinearInterpolator());
-            anim.addUpdateListener(v -> { rock = (float) v.getAnimatedValue(); shown += (open - shown) * 0.12f; invalidate(); });
-            anim.start();
-        }
-        @Override protected void onDetachedFromWindow() { if (anim != null) { anim.cancel(); anim = null; } super.onDetachedFromWindow(); }
-
-        @Override protected void onDraw(Canvas c) {
-            float s = Math.min(getWidth(), getHeight()) / 108f * 1.16f;   // (the shell is 70 of the 108 units high: most of its round card)
-            c.save();
-            c.translate(getWidth() / 2f - 54 * s, getHeight() / 2f - 55 * s);
-            c.scale(s, s);
-            // a knock every turn of the clock: two quick rocks, then still
-            float k = (float) (Math.sin(rock * 3) * Math.max(0, Math.sin(rock)) * 3.5);
-            c.rotate(k, 54, 90);
-            float crackT = Math.min(1f, shown / 0.4f), swing = Math.max(0f, (shown - 0.4f) / 0.6f);
-            float deg = 30f * swing * swing * (3 - 2 * swing);   // eased
-            art.draw(c, crackT, swing, deg, 255);
-            c.restore();
-        }
-    }
 }
