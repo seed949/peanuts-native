@@ -56,10 +56,10 @@ final class ScreenMode {
     }
 
     /** The default for every game: 0 docked, 1 handheld, -1 each game's own */
-    static int global(Context c) { int v = Prefs.of(c).getInt(KEY, -1); return v == 0 || v == 1 ? v : -1; }
+    static int global(Context c) { int v = Prefs.of(c).getInt(KEY, 1); return v == 0 || v == 1 ? v : -1; }
 
     static void global(Context c, int v) {
-        if (v < 0) Prefs.of(c).edit().remove(KEY).commit();
+        if (v < 0) Prefs.of(c).edit().putInt(KEY, -1).commit();   // "Each game's own" is stored, not removed: the default is Handheld now
         else Prefs.of(c).edit().putInt(KEY, v).commit();
     }
 
