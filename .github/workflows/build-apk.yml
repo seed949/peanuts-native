@@ -35,6 +35,14 @@ jobs:
           path: azahar
           submodules: recursive
           persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ${{ github.workspace }}/.ccache
+          key: seed3ds-${{ github.sha }}
+          restore-keys: seed3ds-
       - name: Install Pillow for logo
         run: sudo apt-get update -y && sudo apt-get install -y python3-pil
       - name: Patch seed3ds (package, label, pink UI, G67 defaults)
@@ -95,7 +103,7 @@ jobs:
           cd azahar/src/android
           chmod +x ./gradlew
           JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew assembleVanillaRelease --console=plain
-          find azahar/src/android/app/build/outputs -name '*.apk' -exec ls -lh {} \;
+          find app/build/outputs -name '*.apk' -exec ls -lh {} \;
       - name: Restore Seed Joy keystore
         run: |
           echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
