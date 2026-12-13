@@ -1,0 +1,93 @@
+# seed3ds: Azahar 2127.1 rebuild for Seed's Motorola G67 Power 5G
+# (Snapdragon 7s Gen 2, Adreno 710, 8 GB), signed with Seed's Joy key
+# (JOY_* secrets in this repo, cert CC:B6:...:0A:4D). Package
+# org.azahar_emu.azahar.seed3ds installs BESIDE vanilla Azahar, so
+# vanilla saves/data are untouched. Defaults: Vulkan (upstream Android
+# default), 1x internal resolution, no texture filter, AA none (all
+# upstream defaults), plus async shader compilation ON and skip
+# duplicate frames ON. UI: pink theme is the default static theme,
+# launcher icon background pink, label "seed3ds".
+name: Build seed3ds (Azahar G67)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+      TARGET: vanilla
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: azahar-emu/azahar
+          ref: 2127.1
+          submodules: recursive
+          persist-credentials: false
+      - name: Patch seed3ds (package, label, pink UI, G67 defaults)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          def sub(path, old, new):
+              p = pathlib.Path(path); t = p.read_text()
+              assert old in t, (path, old)
+              p.write_text(t.replace(old, new, 1))
+          sub('src/android/app/build.gradle.kts',
+              'applicationId = "org.azahar_emu.azahar"',
+              'applicationId = "org.azahar_emu.azahar.seed3ds"')
+          sub('src/android/app/build.gradle.kts',
+              'versionNameSuffix = "-vanilla"',
+              'versionNameSuffix = "-seed3ds"')
+          sub('src/android/app/src/main/res/values/strings.xml',
+              '<string name="app_name" translatable="false">Azahar</string>',
+              '<string name="app_name" translatable="false">seed3ds</string>')
+          sub('src/android/app/src/main/java/org/citra/citra_emu/utils/ThemeUtil.kt',
+              'preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 0)',
+              'preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 7)')
+          sub('src/android/app/src/main/res/values/ic_launcher_background.xml',
+              '#FFFFFF', '#FFD7E7')
+          sub('src/common/settings.h',
+              'SwitchableSetting<bool> async_shader_compilation{false,',
+              'SwitchableSetting<bool> async_shader_compilation{true,')
+          sub('src/common/settings.h',
+              'SwitchableSetting<bool> use_skip_duplicate_frames{false,',
+              'SwitchableSetting<bool> use_skip_duplicate_frames{true,')
+          print('patched OK')
+          PY
+          grep -rn 'seed3ds' src/android/app/build.gradle.kts src/android/app/src/main/res/values/strings.xml
+      - name: Install tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install ccache apksigner -y
+          echo "y" | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "cmake;3.30.3"
+      - name: Build vanilla release APK
+        run: |
+          export NDK_CCACHE=$(which ccache)
+          cd src/android
+          chmod +x ./gradlew
+          JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew assembleVanillaRelease --console=plain
+          find app/build/outputs -name '*.apk' -exec ls -lh {} \;
+      - name: Restore Seed Joy keystore
+        run: |
+          echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
+          ls -l "${{ runner.temp }}/joy-release.keystore"
+      - name: Sign with Seed Joy key and verify
+        env:
+          NX_SIGN_ALIAS: ${{ secrets.JOY_KEY_ALIAS }}
+          NX_SIGN_PASS: ${{ secrets.JOY_KEYSTORE_PASSWORD }}
+        run: |
+          APK=$(find src/android/app/build/outputs -name '*.apk' | head -1)
+          echo "APK=$APK"
+          apksigner sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out seed3ds-2127.1.apk "$APK"
+          apksigner verify --print-certs seed3ds-2127.1.apk
+          ls -lh seed3ds-2127.1.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed3ds
+          path: seed3ds-2127.1.apk
+          if-no-files-found: error
+          retention-days: 30
