@@ -33,11 +33,13 @@ jobs:
         with:
           repository: azahar-emu/azahar
           ref: 2127.1
+          path: azahar
           submodules: recursive
           persist-credentials: false
       - name: Install Pillow for logo
         run: sudo apt-get update -y && sudo apt-get install -y python3-pil
       - name: Patch seed3ds (package, label, pink UI, G67 defaults)
+        working-directory: azahar
         run: |
           python3 - <<'PY'
           import pathlib
@@ -68,7 +70,7 @@ jobs:
           print('patched OK')
           # Replace EVERY Azahar logo with seed3ds logo
           from PIL import Image
-          logo = Image.open('seed3ds-assets/seed3ds-logo.png').convert('RGB')
+          logo = Image.open('../seed3ds-assets/seed3ds-logo.png').convert('RGB')
           res = pathlib.Path('src/android/app/src/main/res')
           for name in ['ic_citra', 'ic_citra_full', 'ic_citra_monochrome']:
               xml = res/'drawable'/f'{name}.xml'
@@ -91,10 +93,10 @@ jobs:
       - name: Build vanilla release APK
         run: |
           export NDK_CCACHE=$(which ccache)
-          cd src/android
+          cd azahar/src/android
           chmod +x ./gradlew
           JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew assembleVanillaRelease --console=plain
-          find app/build/outputs -name '*.apk' -exec ls -lh {} \;
+          find azahar/src/android/app/build/outputs -name '*.apk' -exec ls -lh {} \;
       - name: Restore Seed Joy keystore
         run: |
           echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
@@ -104,7 +106,7 @@ jobs:
           NX_SIGN_ALIAS: ${{ secrets.JOY_KEY_ALIAS }}
           NX_SIGN_PASS: ${{ secrets.JOY_KEYSTORE_PASSWORD }}
         run: |
-          APK=$(find src/android/app/build/outputs -name '*.apk' | head -1)
+          APK=$(find azahar/src/android/app/build/outputs -name '*.apk' | head -1)
           echo "APK=$APK"
           apksigner sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out seed3ds-2127.1.apk "$APK"
           apksigner verify --print-certs seed3ds-2127.1.apk
