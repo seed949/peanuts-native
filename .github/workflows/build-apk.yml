@@ -1,5 +1,5 @@
 # JOY-NATIVE: builds the G67-defaults APK for 11 Pokemon games on the
-# Motorola G67 (Adreno 710) from the joy-0.2.0 branch: the real,
+# Motorola G67 (Adreno 710) from the joy-0.2.1 branch: the real,
 # playable on-device packer (not -PnxPackEngine=fake, whose packs never start).
 # The games: Legends: Z-A, Scarlet, Violet, Sword, Shield, Legends: Arceus,
 # Let's Go Pikachu, Let's Go Eevee, Brilliant Diamond, Shining Pearl and
@@ -51,7 +51,7 @@ name: Build APK (Joy Peanuts)
 
 on:
   push:
-    branches: [joy-0.2.0]
+    branches: [joy-0.2.1]
   workflow_dispatch:
 
 permissions:
@@ -139,7 +139,7 @@ jobs:
       - name: Build the APK (11 Pokemon games, G67 defaults)
         working-directory: android/app
         run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Joy Peanuts" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.2.0-1-joy apk --console=plain
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Joy Peanuts" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.2.1-1-joy apk --console=plain
           mv out/nxnative-android-peanuts.apk out/joy-peanuts.apk && ls -lh out/joy-peanuts.apk
 
       - name: Re-sign the APK with the stable key
