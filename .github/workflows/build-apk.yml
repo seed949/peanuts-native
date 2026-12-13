@@ -1,165 +1,117 @@
-# JOY-NATIVE: builds the G67-defaults APK for 11 Pokemon games on the
-# Motorola G67 (Adreno 710) from the joy-0.2.1 branch: the real,
-# playable on-device packer (not -PnxPackEngine=fake, whose packs never start).
-# The games: Legends: Z-A, Scarlet, Violet, Sword, Shield, Legends: Arceus,
-# Let's Go Pikachu, Let's Go Eevee, Brilliant Diamond, Shining Pearl and
-# Mystery Dungeon: Rescue Team DX. Pokopia is deliberately left out: it is a
-# Switch 2 title, the heaviest of the Pokemon games. The settings are changeable defaults tuned for this GPU (fast cores on, 30 fps cap, Handheld, RAM saver on); only Z-A's res-scale seed (0.75x) stays per-game.
-#
-# Signing: the APK is built as usual (debug-signed) and then RE-SIGNED with
-# the stable key via apksigner (the "Re-sign the APK" step). The keystore
-# lives only in the JOY_KEYSTORE_B64 secret (never committed). Because every
-# build uses the same key, an update installs over the previous build instead
-# of needing an uninstall (and a save backup/restore). The keystore's
-# certificate SHA-256 fingerprint is
-# CC:B6:D8:CD:1B:0B:62:28:A0:66:86:46:13:DB:FD:9F:69:9F:F2:C7:7A:98:01:8C:90:5C:0C:8E:4D:3F:0A:4D.
-# Do NOT use -PnxRelease=true: the release build requires prewarm seeds
-# (PN_PREWARM_SEEDS, captured on a device) for every game, which this repo
-# does not have — run #20 failed on "Missing release prewarm seed for
-# 01008F6008C5E000". Re-signing the debug build with apksigner gives the same
-# stable signature without that requirement.
-#
-# How it works (android/README.md "Build the APK", android/ONDEVICE.md):
-#   1. peanuts/scripts/ondevice-stage.sh makes the packer stage on Linux
-#      (the Mac-only android/ondevice/build.sh runs unchanged under zsh once
-#      ANDROID_NDK_HOME points at the NDK): CPython 3.14 Android, Capstone 5,
-#      python-lz4, libnxpack/libzbicdec/libcra, the .NET 10 translator
-#      (dm/gfx/tools/dmsh_xlate_android/build.sh), SPIRV-Tools' validator,
-#      and the PEANUTS pack worker (dm/peanuts/pack_worker/build.sh).
-#   2. android/app/gradlew -PnxPackStage=<stage> -PnxGames=<the 11 title IDs below> apk
-#      builds the APK (NDK 28.2.13676358, Java 17, arm64-v8a, debug-signed)
-#      and copies it to android/app/out/joy-peanuts.apk (renamed from the
-#      gradle output). The 11 games: 0100F43008C44000 (Z-A),
-#      0100A3D008C5C000 (Scarlet), 01008F6008C5E000 (Violet),
-#      0100ABF008968000 (Sword), 01008DB008C2C000 (Shield),
-#      01001F5010DFA000 (Arceus), 010003F003A34000 (Let's Go Pikachu),
-#      0100187003A36000 (Let's Go Eevee), 0100000011D90000 (Brilliant Diamond),
-#      010018E011D92000 (Shining Pearl), 01003D200BAA2000 (Mystery Dungeon DX).
-#   3. apksigner re-signs that APK with the stable key (see above).
-# -PnxApp=peanuts is REQUIRED: build.gradle only adds src/peanuts/res
-# (which holds R.drawable.ic_close and the other peanut icons) when
-# nxApp == 'peanuts'; without it :compileReleaseJavaWithJavac fails with
-# "cannot find symbol: variable ic_close". It also makes the output
-# nxnative-android-peanuts.apk (dev app id dev.nxnative.android.peanuts),
-# so the mv step below renames that.
-# -PnxAppId=joy (with -PnxLabel) installs beside the official Peanuts
-# Native: same package id would refuse to install over it (different
-# signing key -> "package appears to be invalid"). App id becomes
-# dev.nxnative.android.joy with its own data; label "Joy Peanuts".
-# Triggered on pushes to this branch and by hand (Actions > Build APK > Run workflow).
-name: Build APK (Joy Peanuts)
-
+# seed3ds: Azahar 2127.1 rebuild for Seed's Motorola G67 Power 5G
+# (Snapdragon 7s Gen 2, Adreno 710, 8 GB), signed with Seed's Joy key
+# (JOY_* secrets in this repo, cert CC:B6:...:0A:4D). Package
+# org.azahar_emu.azahar.seed3ds installs BESIDE vanilla Azahar, so
+# vanilla saves/data are untouched. Defaults: Vulkan (upstream Android
+# default), 1x internal resolution, no texture filter, AA none (all
+# upstream defaults), plus async shader compilation ON and skip
+# duplicate frames ON. UI: pink theme is the default static theme,
+# launcher icon background pink, label "seed3ds".
+name: Build seed3ds (Azahar G67)
 on:
-  push:
-    branches: [joy-0.2.1]
   workflow_dispatch:
-
+  push:
+    branches: [azahar-seed3ds]
+    paths: ['.github/workflows/build-seed3ds.yml', 'seed3ds-logo.png']
 permissions:
   contents: read
-
-concurrency:
-  group: build-apk-joy-g67-${{ github.ref }}
-  cancel-in-progress: true
-
-defaults:
-  run:
-    shell: bash
-
 jobs:
   build:
-    name: Build the Joy Peanuts APK
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+      TARGET: vanilla
     steps:
       - uses: actions/checkout@v4
         with:
+          path: seed3ds-assets
+          sparse-checkout: seed3ds-logo.png
+      - uses: actions/checkout@v4
+        with:
+          repository: azahar-emu/azahar
+          ref: 2127.1
+          submodules: recursive
           persist-credentials: false
-
-      - name: Set up JDK 17 (the APK builds with Java 17)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up .NET 10 SDK (the translator publishes with NativeAOT)
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      # No setup-android step: ubuntu-24.04 runners already ship the Android
-      # SDK (ANDROID_HOME set, cmdline-tools/latest present), and
-      # android-actions/setup-android@v3 fails because it tries to install
-      # the obsolete 'tools' package that Google removed from the repository.
-      - name: Install the NDK, platform and build tools the APK needs
+      - name: Install Pillow for logo
+        run: sudo apt-get update -y && sudo apt-get install -y python3-pil
+      - name: Patch seed3ds (package, label, pink UI, G67 defaults)
         run: |
-          # GitHub runs steps with bash -e -o pipefail: 'yes' dies with
-          # SIGPIPE once sdkmanager closes stdin, and pipefail turns that
-          # into a step failure ("yes: standard output: Broken pipe").
-          set +o pipefail
-          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDK" --licenses > /dev/null
-          "$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-
-      - name: Install zsh (the stage scripts are zsh) and check the other tools
+          python3 - <<'PY'
+          import pathlib
+          def sub(path, old, new):
+              p = pathlib.Path(path); t = p.read_text()
+              assert old in t, (path, old)
+              p.write_text(t.replace(old, new, 1))
+          sub('src/android/app/build.gradle.kts',
+              'applicationId = "org.azahar_emu.azahar"',
+              'applicationId = "org.azahar_emu.azahar.seed3ds"')
+          sub('src/android/app/build.gradle.kts',
+              'versionNameSuffix = "-vanilla"',
+              'versionNameSuffix = "-seed3ds"')
+          sub('src/android/app/src/main/res/values/strings.xml',
+              '<string name="app_name" translatable="false">Azahar</string>',
+              '<string name="app_name" translatable="false">seed3ds</string>')
+          sub('src/android/app/src/main/java/org/citra/citra_emu/utils/ThemeUtil.kt',
+              'preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 0)',
+              'preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 7)')
+          sub('src/android/app/src/main/res/values/ic_launcher_background.xml',
+              '#FFFFFF', '#FFD7E7')
+          sub('src/common/settings.h',
+              'SwitchableSetting<bool> async_shader_compilation{false,',
+              'SwitchableSetting<bool> async_shader_compilation{true,')
+          sub('src/common/settings.h',
+              'SwitchableSetting<bool> use_skip_duplicate_frames{false,',
+              'SwitchableSetting<bool> use_skip_duplicate_frames{true,')
+          print('patched OK')
+          # Replace EVERY Azahar logo with seed3ds logo
+          from PIL import Image
+          logo = Image.open('seed3ds-assets/seed3ds-logo.png').convert('RGB')
+          res = pathlib.Path('src/android/app/src/main/res')
+          for name in ['ic_citra', 'ic_citra_full', 'ic_citra_monochrome']:
+              xml = res/'drawable'/f'{name}.xml'
+              if xml.exists(): xml.unlink()
+              d = res/'drawable-nodpi'; d.mkdir(exist_ok=True)
+              logo.resize((512,512)).save(d/f'{name}.png')
+          for dens, size in [('hdpi',36),('xhdpi',48),('xxhdpi',72),('xxxhdpi',96)]:
+              d = res/f'drawable-{dens}'
+              if (d/'ic_stat_notification_logo.png').exists() or dens!='xxxhdpi':
+                  d.mkdir(exist_ok=True)
+                  logo.resize((size,size)).save(d/'ic_stat_notification_logo.png')
+          print('logo replaced everywhere')
+          PY
+          grep -rn 'seed3ds' src/android/app/build.gradle.kts src/android/app/src/main/res/values/strings.xml
+      - name: Install tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq zsh
-          command -v cmake ninja python3 curl git shasum
-          cmake --version | head -1
-          ninja --version
-          dotnet --version
-
-      - name: Validate the Z-A recommend rows (Layer A)
+          sudo apt-get update -y
+          sudo apt-get install ccache apksigner python3-pil -y
+          echo "y" | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "cmake;3.30.3"
+      - name: Build vanilla release APK
         run: |
-          python3 dm/tools/recommend.py
-          python3 dm/tools/tests/test_android_recommend.py
-
-      - name: Build the on-device packer stage (Linux port)
-        env:
-          MSBuildEnableWorkloadResolver: 'false'
+          export NDK_CCACHE=$(which ccache)
+          cd src/android
+          chmod +x ./gradlew
+          JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew assembleVanillaRelease --console=plain
+          find app/build/outputs -name '*.apk' -exec ls -lh {} \;
+      - name: Restore Seed Joy keystore
         run: |
-          # ondevice-stage.sh is a zsh script (shebang #!/bin/zsh, uses
-          # ${0:A:h}); running it with 'sh' (dash) fails with "Bad substitution".
-          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
-          ls -l "$RUNNER_TEMP/stage-work/stage/lib"
-          ls "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/os.py" \
-             "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/site-packages/lz4/frame/_frame.cpython-314-aarch64-linux-android.so" \
-             "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so"
-
-      - name: Restore the release keystore (stable signing key)
-        run: |
-          # The keystore lives only in the JOY_KEYSTORE_B64 secret (base64);
-          # it is never committed. The build is re-signed with it below, so
-          # an update installs over the previous build instead of needing
-          # an uninstall.
           echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
           ls -l "${{ runner.temp }}/joy-release.keystore"
-
-      - name: Build the APK (11 Pokemon games, G67 defaults)
-        working-directory: android/app
-        run: |
-          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Joy Peanuts" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.2.1-1-joy apk --console=plain
-          mv out/nxnative-android-peanuts.apk out/joy-peanuts.apk && ls -lh out/joy-peanuts.apk
-
-      - name: Re-sign the APK with the stable key
-        working-directory: android/app
+      - name: Sign with Seed Joy key and verify
         env:
           NX_SIGN_ALIAS: ${{ secrets.JOY_KEY_ALIAS }}
           NX_SIGN_PASS: ${{ secrets.JOY_KEYSTORE_PASSWORD }}
         run: |
-          # apksigner replaces the debug signature with the stable key's, so
-          # updates install over the previous build. Verify the fingerprint
-          # matches the stable key (CC:B6:D8:CD:...:0A:4D).
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out out/joy-peanuts-signed.apk out/joy-peanuts.apk
-          mv out/joy-peanuts-signed.apk out/joy-peanuts.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs out/joy-peanuts.apk
-          ls -lh out/joy-peanuts.apk
-
-      - name: Upload the APK
-        uses: actions/upload-artifact@v4
+          APK=$(find src/android/app/build/outputs -name '*.apk' | head -1)
+          echo "APK=$APK"
+          apksigner sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out seed3ds-2127.1.apk "$APK"
+          apksigner verify --print-certs seed3ds-2127.1.apk
+          ls -lh seed3ds-2127.1.apk
+      - uses: actions/upload-artifact@v4
         with:
-          name: joy-peanuts
-          path: android/app/out/joy-peanuts.apk
+          name: seed3ds
+          path: seed3ds-2127.1.apk
           if-no-files-found: error
           retention-days: 30
