@@ -28,7 +28,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: seed3ds-assets
-          sparse-checkout: seed3ds-logo.png
       - uses: actions/checkout@v4
         with:
           repository: azahar-emu/azahar
@@ -70,7 +69,7 @@ jobs:
           print('patched OK')
           # Replace EVERY Azahar logo with seed3ds logo
           from PIL import Image
-          logo = Image.open('../seed3ds-assets/seed3ds-logo.png').convert('RGB')
+          import os; print(os.listdir('..')); print(os.listdir('../seed3ds-assets')); logo = Image.open('../seed3ds-assets/seed3ds-logo.png').convert('RGB')
           res = pathlib.Path('src/android/app/src/main/res')
           for name in ['ic_citra', 'ic_citra_full', 'ic_citra_monochrome']:
               xml = res/'drawable'/f'{name}.xml'
