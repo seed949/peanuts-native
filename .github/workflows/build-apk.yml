@@ -40,7 +40,7 @@ jobs:
       - name: Patch seed3ds (package, label, pink UI, G67 defaults)
         working-directory: azahar
         run: |
-          python3 - <<'PY'
+          set -x; pwd; ls -la; ls -la ../seed3ds-assets/ | head; python3 - <<'PY'
           import pathlib
           def sub(path, old, new):
               p = pathlib.Path(path); t = p.read_text()
