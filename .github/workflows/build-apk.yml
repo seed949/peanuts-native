@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
   push:
     branches: [azahar-seed3ds]
-    paths: ['.github/workflows/build-seed3ds.yml', 'seed3ds-logo.png']
+    paths: ['.github/workflows/build-apk.yml', 'seed3ds-logo.png']
 permissions:
   contents: read
 jobs:
