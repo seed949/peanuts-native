@@ -10,6 +10,9 @@
 name: Build seed3ds (Azahar G67)
 on:
   workflow_dispatch:
+  push:
+    branches: [azahar-seed3ds]
+    paths: ['.github/workflows/build-seed3ds.yml', 'seed3ds-logo.png']
 permissions:
   contents: read
 jobs:
@@ -24,10 +27,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: seed3ds-assets
+          sparse-checkout: seed3ds-logo.png
+      - uses: actions/checkout@v4
+        with:
           repository: azahar-emu/azahar
           ref: 2127.1
           submodules: recursive
           persist-credentials: false
+      - name: Install Pillow for logo
+        run: sudo apt-get update -y && sudo apt-get install -y python3-pil
       - name: Patch seed3ds (package, label, pink UI, G67 defaults)
         run: |
           python3 - <<'PY'
@@ -57,12 +66,27 @@ jobs:
               'SwitchableSetting<bool> use_skip_duplicate_frames{false,',
               'SwitchableSetting<bool> use_skip_duplicate_frames{true,')
           print('patched OK')
+          # Replace EVERY Azahar logo with seed3ds logo
+          from PIL import Image
+          logo = Image.open('seed3ds-assets/seed3ds-logo.png').convert('RGB')
+          res = pathlib.Path('src/android/app/src/main/res')
+          for name in ['ic_citra', 'ic_citra_full', 'ic_citra_monochrome']:
+              xml = res/'drawable'/f'{name}.xml'
+              if xml.exists(): xml.unlink()
+              d = res/'drawable-nodpi'; d.mkdir(exist_ok=True)
+              logo.resize((512,512)).save(d/f'{name}.png')
+          for dens, size in [('hdpi',36),('xhdpi',48),('xxhdpi',72),('xxxhdpi',96)]:
+              d = res/f'drawable-{dens}'
+              if (d/'ic_stat_notification_logo.png').exists() or dens!='xxxhdpi':
+                  d.mkdir(exist_ok=True)
+                  logo.resize((size,size)).save(d/'ic_stat_notification_logo.png')
+          print('logo replaced everywhere')
           PY
           grep -rn 'seed3ds' src/android/app/build.gradle.kts src/android/app/src/main/res/values/strings.xml
       - name: Install tools
         run: |
           sudo apt-get update -y
-          sudo apt-get install ccache apksigner -y
+          sudo apt-get install ccache apksigner python3-pil -y
           echo "y" | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "cmake;3.30.3"
       - name: Build vanilla release APK
         run: |
