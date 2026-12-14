@@ -1,0 +1,105 @@
+# SeedSX2: ARMSX2 3.0.3 rebuild pink for Seed's Motorola G67 Power 5G
+# (Snapdragon 7s Gen 2, Adreno 710, 8 GB), signed with Seed's Joy key
+# (JOY_* secrets in this repo). Sumber asli: github.com/ARMSX2/ARMSX2
+# tag 3.0.3, lisensi GPL-3.0 (teks lisensi terbundel di APK). Jangan dijual.
+# Package com.armsx2.seedsx2 installs BESIDE official ARMSX2 (com.armsx2),
+# data/save resmi tidak tersentuh. UI pink beneran kelihatan, nama SeedSX2,
+# logo biji pink. Satu pengaturan gabungan lancar+adem jadi bawaan:
+# Vulkan, resolusi bawaan PS2 (1x), batas tampil 30 fps (kecepatan game
+# tetap penuh), cache shader nyala, efek berat mati (FXAA/CAS/upscaler/
+# anisotropy), coalesce render passes nyala, AutoTune nyala.
+# Updater bawaan dimatikan supaya tidak update jadi ARMSX2 resmi.
+# Tanpa Discord SDK dan tanpa identitas RetroAchievements resmi:
+# Discord mati, RetroAchievements softcore saja.
+name: Build SeedSX2 (ARMSX2 G67)
+on:
+  workflow_dispatch:
+  push:
+    branches: [seedsx2]
+    paths: ['.github/workflows/build-seedsx2.yml', 'seedsx2-logo.png', 'patch-seedsx2.py']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ARMSX2/ARMSX2
+          ref: 3.0.3
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: seedsx2-assets
+          sparse-checkout: |
+            seedsx2-logo.png
+            patch-seedsx2.py
+      - name: Cek aset SeedSX2 ada
+        run: ls -lh seedsx2-assets/seedsx2-logo.png seedsx2-assets/patch-seedsx2.py
+      - name: Install Pillow for logo
+        run: sudo apt-get update -y && sudo apt-get install -y python3-pil apksigner
+      - name: Patch SeedSX2 (nama, pink, logo, lancar+adem)
+        run: python3 seedsx2-assets/patch-seedsx2.py
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install NDK + CMake
+        run: yes | sdkmanager "ndk;29.0.14206865" "cmake;3.31.6" >/dev/null || true
+      - name: Fetch shaderc third-party deps
+        working-directory: platforms/android
+        run: python3 app/src/main/cpp/3rdparty/shaderc/utils/git-sync-deps
+      - name: Install Rust Android target
+        run: rustup target add aarch64-linux-android
+      - name: Build SeedSX2 release APK (PGO, a13 tier buat G67)
+        working-directory: platforms/android
+        run: |
+          PROF="$GITHUB_WORKSPACE/platforms/android/pgo/armsx2.profdata"
+          if [ -f "$PROF" ]; then PGO="-Parmsx2.pgo=optimize -Parmsx2.pgoProfile=$PROF"; else PGO="-Parmsx2.pgo=none"; fi
+          chmod +x ./gradlew
+          ./gradlew :app:assembleGithubRelease $PGO \
+            -Parmsx2.applicationId=com.armsx2.seedsx2 \
+            -Parmsx2.versionName=3.0.3-seedsx2 \
+            -Parmsx2.versionCode=30301 \
+            -Parmsx2.minSdk=33 \
+            -Parmsx2.ndkVersion=29.0.14206865 \
+            "-Parmsx2.march=armv8.2-a+fp16+dotprod" \
+            -Parmsx2.channel=stable \
+            --stacktrace
+          find app/build/outputs -name '*.apk' -exec ls -lh {} \;
+      - name: Restore Seed Joy keystore
+        run: |
+          echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
+          ls -l "${{ runner.temp }}/joy-release.keystore"
+      - name: Sign with Seed Joy key and verify
+        env:
+          NX_SIGN_ALIAS: ${{ secrets.JOY_KEY_ALIAS }}
+          NX_SIGN_PASS: ${{ secrets.JOY_KEYSTORE_PASSWORD }}
+        run: |
+          APK=$(find platforms/android/app/build/outputs -name '*.apk' | head -1)
+          echo "APK=$APK"
+          unzip -l "$APK" lib/arm64-v8a/libemucore.so
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          cp "$APK" unsigned.apk
+          zip -qd unsigned.apk "META-INF/*" || true
+          "$BT/zipalign" -f -P 16 4 unsigned.apk aligned.apk
+          apksigner sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out SeedSX2-3.0.3.apk aligned.apk
+          apksigner verify --print-certs SeedSX2-3.0.3.apk
+          "$BT/zipalign" -c -P 16 4 SeedSX2-3.0.3.apk && echo "align OK"
+          "$BT/aapt2" dump badging SeedSX2-3.0.3.apk | grep -E "package:|application-label:|sdkVersion|targetSdkVersion|native-code"
+          "$BT/aapt2" dump badging SeedSX2-3.0.3.apk | grep -q "package: name='com.armsx2.seedsx2'" || { echo "FATAL package salah"; exit 1; }
+          "$BT/aapt2" dump badging SeedSX2-3.0.3.apk | grep -q "application-label:'SeedSX2'" || { echo "FATAL label salah"; exit 1; }
+          ls -lh SeedSX2-3.0.3.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seedsx2
+          path: SeedSX2-3.0.3.apk
+          if-no-files-found: error
+          retention-days: 30
