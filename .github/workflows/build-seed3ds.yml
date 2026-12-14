@@ -1,4 +1,4 @@
-# seed3ds: Azahar 2127.1 rebuild for Seed's Motorola G67 Power 5G
+# seed3ds: Azahar 2127.1.1 rebuild for Seed's Motorola G67 Power 5G
 # (Snapdragon 7s Gen 2, Adreno 710, 8 GB), signed with Seed's Joy key
 # (JOY_* secrets in this repo, cert CC:B6:...:0A:4D). Package
 # org.azahar_emu.azahar.seed3ds installs BESIDE vanilla Azahar, so
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: azahar-emu/azahar
-          ref: 2127.1
+          ref: 2127.1.1
           submodules: recursive
           persist-credentials: false
       - name: Install Pillow for logo
@@ -54,9 +54,29 @@ jobs:
           sub('src/android/app/src/main/res/values/strings.xml',
               '<string name="app_name" translatable="false">Azahar</string>',
               '<string name="app_name" translatable="false">seed3ds</string>')
+          # Force pink UI: ignore any saved theme/Material You preference
+          # (old build only changed the default, so saved prefs and the
+          # near-white/near-black surface colors hid the pink).
           sub('src/android/app/src/main/java/org/citra/citra_emu/utils/ThemeUtil.kt',
+              'val themeIndex = preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 0)',
+              'val themeIndex = 7 // seed3ds: always pink')
+          sub('src/android/app/src/main/java/org/citra/citra_emu/utils/ThemeUtil.kt',
+              'if (preferences.getBoolean(CitraSettings.PREF_MATERIAL_YOU, false)) {',
+              'if (false) { // seed3ds: Material You must not override pink')
+          sub('src/android/app/src/main/java/org/citra/citra_emu/features/settings/ui/SettingsFragmentPresenter.kt',
               'preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 0)',
               'preferences.getInt(CitraSettings.PREF_STATIC_THEME_COLOR, 7)')
+          # Make surfaces visibly pink in light AND dark mode
+          for path, pairs in [
+              ('src/android/app/src/main/res/values/citra_colors.xml', [
+                  ('<color name="citra_background_pink">#FF9CB5</color>','<color name="citra_background_pink">#FFC7DA</color>'),
+                  ('<color name="citra_surface_pink">#FFFBFC</color>','<color name="citra_surface_pink">#FFE4EE</color>'),
+                  ('<color name="citra_surfaceVariant_pink">#ECE1E4</color>','<color name="citra_surfaceVariant_pink">#FFD7E7</color>')]),
+              ('src/android/app/src/main/res/values-night/citra_colors.xml', [
+                  ('<color name="citra_background_pink">#1F1B1C</color>','<color name="citra_background_pink">#33101F</color>'),
+                  ('<color name="citra_surface_pink">#1F1B1C</color>','<color name="citra_surface_pink">#42182A</color>'),
+                  ('<color name="citra_surfaceVariant_pink">#4F4547</color>','<color name="citra_surfaceVariant_pink">#552238</color>')])]:
+              for o,n in pairs: sub(path,o,n)
           sub('src/android/app/src/main/res/values/ic_launcher_background.xml',
               '#FFFFFF', '#FFD7E7')
           sub('src/common/settings.h',
@@ -106,12 +126,12 @@ jobs:
         run: |
           APK=$(find src/android/app/build/outputs -name '*.apk' | head -1)
           echo "APK=$APK"
-          apksigner sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out seed3ds-2127.1.apk "$APK"
-          apksigner verify --print-certs seed3ds-2127.1.apk
-          ls -lh seed3ds-2127.1.apk
+          apksigner sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out seed3ds-2127.1.1.apk "$APK"
+          apksigner verify --print-certs seed3ds-2127.1.1.apk
+          ls -lh seed3ds-2127.1.1.apk
       - uses: actions/upload-artifact@v4
         with:
           name: seed3ds
-          path: seed3ds-2127.1.apk
+          path: seed3ds-2127.1.1.apk
           if-no-files-found: error
           retention-days: 30
