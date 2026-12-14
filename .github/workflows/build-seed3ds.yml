@@ -1,4 +1,4 @@
-# seed3ds: Azahar 2127.1.1 rebuild for Seed's Motorola G67 Power 5G
+# seed3ds: Azahar 2127.1.1 rebuild (pink fix) for Seed's Motorola G67 Power 5G
 # (Snapdragon 7s Gen 2, Adreno 710, 8 GB), signed with Seed's Joy key
 # (JOY_* secrets in this repo, cert CC:B6:...:0A:4D). Package
 # org.azahar_emu.azahar.seed3ds installs BESIDE vanilla Azahar, so
