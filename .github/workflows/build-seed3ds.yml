@@ -27,14 +27,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: seed3ds-assets
-          sparse-checkout: seed3ds-logo.png
-      - uses: actions/checkout@v4
-        with:
           repository: azahar-emu/azahar
           ref: 2127.1.1
           submodules: recursive
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: seed3ds-assets
+          sparse-checkout: seed3ds-logo.png
+      - name: Cek logo seed3ds ada
+        run: ls -lh seed3ds-assets/seed3ds-logo.png
       - name: Install Pillow for logo
         run: sudo apt-get update -y && sudo apt-get install -y python3-pil
       - name: Patch seed3ds (package, label, pink UI, G67 defaults)
