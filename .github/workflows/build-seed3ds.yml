@@ -3,7 +3,7 @@
 # (JOY_* secrets in this repo, cert CC:B6:...:0A:4D). Package
 # org.azahar_emu.azahar.seed3ds installs BESIDE vanilla Azahar, so
 # vanilla saves/data are untouched. Defaults: Vulkan (upstream Android
-# default), 1x internal resolution, no texture filter, AA none (all
+# default), 2x internal resolution (Preset G67), no texture filter, AA none (all
 # upstream defaults), plus async shader compilation ON and skip
 # duplicate frames ON. UI: pink theme is the default static theme,
 # launcher icon background pink, label "seed3ds".
@@ -87,6 +87,9 @@ jobs:
           sub('src/common/settings.h',
               'SwitchableSetting<bool> use_skip_duplicate_frames{false,',
               'SwitchableSetting<bool> use_skip_duplicate_frames{true,')
+          sub('src/common/settings.h',
+              'SwitchableSetting<u32, true> resolution_factor{1, 0, 18, Keys::resolution_factor};',
+              'SwitchableSetting<u32, true> resolution_factor{2, 0, 18, Keys::resolution_factor};')
           print('patched OK')
           # Replace EVERY Azahar logo with seed3ds logo
           from PIL import Image
