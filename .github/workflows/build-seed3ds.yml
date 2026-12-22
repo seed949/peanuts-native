@@ -90,6 +90,18 @@ jobs:
           sub('src/common/settings.h',
               'SwitchableSetting<u32, true> resolution_factor{1, 0, 18, Keys::resolution_factor};',
               'SwitchableSetting<u32, true> resolution_factor{2, 0, 18, Keys::resolution_factor};')
+          # Android defaults live in Kotlin and override settings.h
+          # (CitraSettings.syncDefaultsToNative); align them with the
+          # C++ defaults above so they actually apply on Android.
+          sub('src/android/app/src/main/java/org/citra/citra_emu/features/settings/model/BooleanSetting.kt',
+              'ASYNC_SHADERS(SettingKeys.async_shader_compilation(), CitraSettings.SECTION_RENDERER, false),',
+              'ASYNC_SHADERS(SettingKeys.async_shader_compilation(), CitraSettings.SECTION_RENDERER, true),')
+          sub('src/android/app/src/main/java/org/citra/citra_emu/features/settings/model/BooleanSetting.kt',
+              'USE_SKIP_DUPLICATE_FRAMES(\n        SettingKeys.use_skip_duplicate_frames(),\n        CitraSettings.SECTION_RENDERER,\n        false\n    ),',
+              'USE_SKIP_DUPLICATE_FRAMES(\n        SettingKeys.use_skip_duplicate_frames(),\n        CitraSettings.SECTION_RENDERER,\n        true\n    ),')
+          sub('src/android/app/src/main/java/org/citra/citra_emu/features/settings/model/IntSetting.kt',
+              'RESOLUTION_FACTOR(SettingKeys.resolution_factor(), CitraSettings.SECTION_RENDERER, 1),',
+              'RESOLUTION_FACTOR(SettingKeys.resolution_factor(), CitraSettings.SECTION_RENDERER, 2),')
           print('patched OK')
           # Replace EVERY Azahar logo with seed3ds logo
           from PIL import Image
