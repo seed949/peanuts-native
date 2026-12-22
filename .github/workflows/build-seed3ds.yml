@@ -102,6 +102,22 @@ jobs:
           sub('src/android/app/src/main/java/org/citra/citra_emu/features/settings/model/IntSetting.kt',
               'RESOLUTION_FACTOR(SettingKeys.resolution_factor(), CitraSettings.SECTION_RENDERER, 1),',
               'RESOLUTION_FACTOR(SettingKeys.resolution_factor(), CitraSettings.SECTION_RENDERER, 2),')
+          # seed3ds: RCAS-lite presentation sharpening in the Vulkan
+          # present shader (1x looks closer to 2x, strength follows
+          # the upscale ratio; see seed3ds-filter-penajam doc).
+          sub('src/video_core/host_shaders/vulkan_present.frag',
+              'vec4 GetScreen(int screen_id) {',
+              'vec4 GetScreen(int screen_id, vec2 uv) {')
+          sub('src/video_core/host_shaders/vulkan_present.frag',
+              'return texture(screen_textures[screen_id], frag_tex_coord);',
+              'return texture(screen_textures[screen_id], uv);')
+          for i in range(3):
+              sub('src/video_core/host_shaders/vulkan_present.frag',
+                  f'return texture(screen_textures[{i}], frag_tex_coord);',
+                  f'return texture(screen_textures[{i}], uv);')
+          sub('src/video_core/host_shaders/vulkan_present.frag',
+              'void main() {\n    color = GetScreen(screen_id_l);\n}',
+              'void main() {\n    // seed3ds: RCAS-lite presentation sharpening. Strength follows the\n    // upscale ratio, so 1x gets the full effect, 2x only a touch, and\n    // downscaling is left untouched. The neighbour min/max limiter\n    // keeps overshoot (halo) within 10% of the local range.\n    vec4 center = GetScreen(screen_id_l, frag_tex_coord);\n    float ratio = sqrt((o_resolution.x * o_resolution.y) /\n                       max(i_resolution.x * i_resolution.y, 1.0));\n    float strength = 0.55 * clamp((ratio - 1.0) / 1.7, 0.0, 1.0);\n    if (strength <= 0.001) {\n        color = center;\n        return;\n    }\n    vec2 step_uv = min(vec2(o_resolution.z, o_resolution.w), i_resolution.zw);\n    vec3 n = GetScreen(screen_id_l, frag_tex_coord - vec2(0.0, step_uv.y)).rgb;\n    vec3 s = GetScreen(screen_id_l, frag_tex_coord + vec2(0.0, step_uv.y)).rgb;\n    vec3 w = GetScreen(screen_id_l, frag_tex_coord - vec2(step_uv.x, 0.0)).rgb;\n    vec3 e = GetScreen(screen_id_l, frag_tex_coord + vec2(step_uv.x, 0.0)).rgb;\n    vec3 avg = (n + s + w + e) * 0.25;\n    vec3 sharp = center.rgb + (center.rgb - avg) * strength;\n    vec3 lo = min(center.rgb, min(min(n, s), min(w, e)));\n    vec3 hi = max(center.rgb, max(max(n, s), max(w, e)));\n    vec3 range = hi - lo;\n    sharp = clamp(sharp, lo - range * 0.10, hi + range * 0.10);\n    color = vec4(clamp(sharp, 0.0, 1.0), center.a);\n}')
           print('patched OK')
           # Replace EVERY Azahar logo with seed3ds logo
           from PIL import Image
