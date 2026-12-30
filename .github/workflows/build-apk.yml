@@ -64,13 +64,16 @@ jobs:
           command -v cmake ninja python3 curl git shasum cargo
           dotnet --version
 
-      - name: Build the on-device packer stage
+      - name: Fetch the large game tables (build.gradle stops without them)
+        run: if [ -f scripts/tables.py ]; then python3 scripts/tables.py get; fi
+
+      - name: Build the on-device packer stage (Linux wrapper, adds pack worker)
         env:
           MSBuildEnableWorkloadResolver: 'false'
         run: |
-          zsh packer/android/build.sh "$RUNNER_TEMP/stage-work" all
+          zsh scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
           ls -l "$RUNNER_TEMP/stage-work/stage/lib"
-          ls "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/os.py"
+          ls "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/os.py" "$RUNNER_TEMP/stage-work/stage/python/bin/nxpack_worker"
 
       - name: Restore the stable signing keystore
         run: |
@@ -80,6 +83,7 @@ jobs:
       - name: Build the APK (11 Pokemon games, Seed Native)
         working-directory: app
         run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Seed Native" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.2.3-seed apk --console=plain
           ls -lh out/
           mv out/nxnative-android-peanuts.apk out/seed-native.apk
