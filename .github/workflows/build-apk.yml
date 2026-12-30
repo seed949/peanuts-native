@@ -1,0 +1,107 @@
+# Seed Native: Peanuts Native 0.2.3 (upstream igawa6/peanuts-native, GPL-3.0-or-later)
+# rebranded for Seed: label "Seed Native", Winih logo, emerald theme, the same
+# 11 Pokemon games and G67 defaults as Joy Peanuts. App id stays
+# dev.nxnative.android.joy (-PnxAppId=joy) and the APK is re-signed with the
+# stable JOY_* key, so it installs over Joy Peanuts without uninstall and
+# saves stay. Certificate SHA-256:
+# CC:B6:D8:CD:1B:0B:62:28:A0:66:86:46:13:DB:FD:9F:69:9F:F2:C7:7A:98:01:8C:90:5C:0C:8E:4D:3F:0A:4D
+# No -PnxRelease=true (needs prewarm seeds this repo does not have).
+name: Build APK (Seed Native)
+
+on:
+  push:
+    branches: [seed-0.2.3]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-seed-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build the Seed Native APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Apply Seed Native branding (Winih logo, emerald theme)
+        run: sh seed-branding/apply-seed-branding.sh
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up .NET 10 SDK (the translator publishes with NativeAOT)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install the NDK, platform and build tools the APK needs
+        run: |
+          set +o pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses > /dev/null
+          "$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Install zsh and the Rust Android target
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zsh
+          rustup target add aarch64-linux-android
+          command -v cmake ninja python3 curl git shasum cargo
+          dotnet --version
+
+      - name: Build the on-device packer stage
+        env:
+          MSBuildEnableWorkloadResolver: 'false'
+        run: |
+          zsh packer/android/build.sh "$RUNNER_TEMP/stage-work" all
+          ls -l "$RUNNER_TEMP/stage-work/stage/lib"
+          ls "$RUNNER_TEMP/stage-work/stage/python/lib/python3.14/os.py"
+
+      - name: Restore the stable signing keystore
+        run: |
+          echo "${{ secrets.JOY_KEYSTORE_B64 }}" | base64 -d > "${{ runner.temp }}/joy-release.keystore"
+          ls -l "${{ runner.temp }}/joy-release.keystore"
+
+      - name: Build the APK (11 Pokemon games, Seed Native)
+        working-directory: app
+        run: |
+          ./gradlew -PnxPackStage="$RUNNER_TEMP/stage-work/stage" -PnxApp=peanuts -PnxAppId=joy -PnxLabel="Seed Native" -PnxGames=0100F43008C44000,0100A3D008C5C000,01008F6008C5E000,0100ABF008968000,01008DB008C2C000,01001F5010DFA000,010003F003A34000,0100187003A36000,0100000011D90000,010018E011D92000,01003D200BAA2000 -PnxVersion=0.2.3-seed apk --console=plain
+          ls -lh out/
+          mv out/nxnative-android-peanuts.apk out/seed-native.apk
+          ls -lh out/seed-native.apk
+
+      - name: Re-sign the APK with the stable key and verify identity
+        working-directory: app
+        env:
+          NX_SIGN_ALIAS: ${{ secrets.JOY_KEY_ALIAS }}
+          NX_SIGN_PASS: ${{ secrets.JOY_KEYSTORE_PASSWORD }}
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "${{ runner.temp }}/joy-release.keystore" --ks-key-alias "$NX_SIGN_ALIAS" --ks-pass "pass:$NX_SIGN_PASS" --key-pass "pass:$NX_SIGN_PASS" --out out/seed-native-signed.apk out/seed-native.apk
+          mv out/seed-native-signed.apk out/seed-native.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs out/seed-native.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/seed-native.apk | head -5
+          sha256sum out/seed-native.apk
+          ls -lh out/seed-native.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-native
+          path: app/out/seed-native.apk
+          if-no-files-found: error
+          retention-days: 30
